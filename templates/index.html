@@ -2636,43 +2636,45 @@
 
       <!-- CLOUDS TAB -->
       <div id="tc-clouds">
-        <!-- HOST SERVER CONNECTION SHARING CARD -->
+        <!-- SINGLE VERCEL HUB & PENDRIVE AGENT CARD -->
         <div class="card" id="sharing-info-card"
           style="margin-bottom:1rem; background:linear-gradient(135deg, rgba(180, 151, 207, 0.05), rgba(124, 157, 255, 0.05)); border-color: rgba(255, 255, 255, 0.1);">
           <div class="panel-title" style="display:flex; justify-content:space-between; align-items:center;">
             <div style="display:flex; align-items:center; gap:8px;">
-              <div class="chip" style="background:rgba(180, 151, 207, 0.15); color:var(--accent);">SERVER</div>
-              <h3 style="font-size:14px;font-weight:800;">MyCloud Host Connection</h3>
+              <div class="chip" style="background:rgba(180, 151, 207, 0.15); color:var(--accent);">SINGLE HUB</div>
+              <h3 style="font-size:14px;font-weight:800;">Central Hub & Pendrive Relay</h3>
             </div>
-            <span style="font-size:11px; color:var(--muted); font-weight:600;" id="server-status-badge">🟢 ONLINE</span>
+            <span style="font-size:11px; color:var(--muted); font-weight:600;" id="server-status-badge">🟢 ZERO-TUNNEL READY</span>
           </div>
           <p class="text-caption" style="margin-bottom:12px; font-size:12px; color:var(--muted);">
-            To let users from other laptops or phones connect to your cloud storage, share one of the links below.
+            One shared Vercel link operates across all active pendrives. Metadata lives in the central database while real files stay strictly on each pendrive.
           </p>
           <div style="display:grid; grid-template-columns:1fr; gap:10px;">
             <div
               style="padding:10px; border-radius:10px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.04); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
               <div>
-                <p style="font-size:11px; font-weight:700; color:var(--accent-2); text-transform:uppercase;">Same Wi-Fi
-                  Network</p>
-                <p id="share-local-ip"
-                  style="font-family:monospace; font-size:13px; color:var(--text); margin-top:2px; word-break:break-all;">
+                <p style="font-size:11px; font-weight:700; color:var(--accent); text-transform:uppercase;">Single Global Link (Share With Anyone)</p>
+                <p id="share-hub-url"
+                  style="font-family:monospace; font-size:13px; color:var(--accent); margin-top:2px; word-break:break-all;">
                   Detecting...</p>
               </div>
-              <button class="btn btn-sm btn-purple" style="padding:3px 10px; font-size:11px;"
-                onclick="copyToClipboard(document.getElementById('share-local-ip').innerText)">Copy</button>
+              <button class="btn btn-sm btn-green" id="btn-copy-hub" style="padding:3px 10px; font-size:11px;"
+                onclick="copyToClipboard(document.getElementById('share-hub-url').innerText)">Copy</button>
             </div>
             <div
               style="padding:10px; border-radius:10px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.04); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-              <div>
-                <p style="font-size:11px; font-weight:700; color:var(--accent); text-transform:uppercase;">Anywhere
-                  (Public Tunnel)</p>
-                <p id="share-tunnel-url"
-                  style="font-family:monospace; font-size:13px; color:var(--accent); margin-top:2px; word-break:break-all;">
-                  Starting tunnel...</p>
+              <div style="flex:1; min-width:220px;">
+                <p style="font-size:11px; font-weight:700; color:var(--accent-2); text-transform:uppercase;">Link Any Laptop / Pendrive (No Tunneling)</p>
+                <p id="admin-node-cmd"
+                  style="font-family:monospace; font-size:12px; color:var(--text); margin-top:4px; word-break:break-all;">
+                  python mycloud_node.py --server https://your-app.vercel.app --admin &lt;ADMIN&gt; --password &lt;PASS&gt;</p>
+                <p id="admin-nodes-status" style="font-size:11px; color:var(--muted); margin-top:4px;">Checking active pendrive agents...</p>
               </div>
-              <button class="btn btn-sm btn-green" id="btn-copy-tunnel" style="padding:3px 10px; font-size:11px;"
-                onclick="copyToClipboard(document.getElementById('share-tunnel-url').innerText)">Copy</button>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <a href="/api/devices/download-node-script" class="btn btn-sm btn-purple" download style="padding:4px 10px; font-size:11px;">⬇️ Agent</a>
+                <button class="btn btn-sm" style="padding:4px 10px; font-size:11px;"
+                  onclick="copyToClipboard(document.getElementById('admin-node-cmd').innerText)">Copy Cmd</button>
+              </div>
             </div>
           </div>
         </div>
@@ -2874,7 +2876,7 @@
         </div>
         <div style="display:flex;gap:8px;margin-bottom:10px;">
           <input id="u-search" placeholder="Type cloud name..." oninput="searchClouds()" />
-          <button class="btn" onclick="searchClouds()">Search</button>
+          <button class="btn" onclick="searchClouds(true)">Search</button>
         </div>
         <div id="u-results"></div>
         <div id="u-connect-form" class="hidden divider-top">
@@ -2886,84 +2888,139 @@
         </div>
       </div>
 
-      <!-- Files Section -->
+      <!-- Files & Storage Node Navigation -->
       <div id="u-files-section" class="hidden">
-        <!-- Storage bar -->
-        <div class="card" style="margin-bottom:1rem;">
-          <div class="stats-grid">
-            <div class="stats-card">
-              <div class="stats-label">Cloud usage</div>
-              <div id="u-cloud-used" class="stats-value">0 B</div>
-              <div id="u-cloud-sub" class="stats-sub">0 B of 0 B total</div>
-              <div class="usage-track">
-                <div id="u-cloud-bar" class="usage-fill cloud"></div>
+        <!-- Main Workspace Tabs -->
+        <div class="tab-bar" style="margin-bottom:1rem; display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="tab active" id="navtab-myfiles" onclick="setNavTab('myfiles')">📁 My Files</button>
+          <button class="tab" id="navtab-shared" onclick="setNavTab('shared')">🤝 Shared With Me</button>
+          <button class="tab" id="navtab-devices" onclick="setNavTab('devices')">💻 Storage Devices</button>
+          <button class="tab" id="navtab-recent" onclick="setNavTab('recent')">🕒 Recent Files</button>
+        </div>
+
+        <!-- Section: My Files -->
+        <div id="sec-myfiles">
+          <!-- Storage bar -->
+          <div class="card" style="margin-bottom:1rem;">
+            <div class="stats-grid">
+              <div class="stats-card">
+                <div class="stats-label">Storage Capacity</div>
+                <div id="u-cloud-used" class="stats-value">0 B</div>
+                <div id="u-cloud-sub" class="stats-sub">0 B of 0 B total</div>
+                <div class="usage-track">
+                  <div id="u-cloud-bar" class="usage-fill cloud"></div>
+                </div>
+              </div>
+              <div class="stats-card">
+                <div class="stats-label">My Vault Storage</div>
+                <div id="u-user-used" class="stats-value">0 B</div>
+                <div id="u-user-sub" class="stats-sub">0 files across storage nodes</div>
+                <div class="usage-track">
+                  <div id="u-user-bar" class="usage-fill user"></div>
+                </div>
               </div>
             </div>
-            <div class="stats-card">
-              <div class="stats-label">My uploads</div>
-              <div id="u-user-used" class="stats-value">0 B</div>
-              <div id="u-user-sub" class="stats-sub">0 files in your vault</div>
-              <div class="usage-track">
-                <div id="u-user-bar" class="usage-fill user"></div>
+          </div>
+
+          <!-- Upload -->
+          <div id="u-drop" class="upload-picker"
+            style="margin-bottom:1rem;cursor:pointer;transition:border-color .2s ease, box-shadow .2s ease, transform .2s ease;"
+            onclick="openUploadPicker(event)"
+            ondragover="event.preventDefault();this.style.borderColor='#B497CF';this.style.boxShadow='0 0 0 4px rgba(46,232,214,.12)'"
+            ondragleave="this.style.borderColor='rgba(40,215,197,.30)';this.style.boxShadow=''"
+            ondrop="handleDrop(event)">
+            <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:220px;">
+              <div style="width:48px;height:48px;border-radius:16px;background:linear-gradient(135deg,#28d7c5,#78a6ff);display:flex;align-items:center;justify-content:center;font-size:22px;flex:0 0 auto;">📤</div>
+              <div>
+                <div class="surface-heading">Upload File to Personal Cloud Node</div>
+                <p class="text-muted">Tap Select files or drag & drop. Actual files remain physically on your storage node device.</p>
               </div>
             </div>
-          </div>
-        </div>
-
-
-        <!-- Upload -->
-        <div id="u-drop" class="upload-picker"
-          style="margin-bottom:1rem;cursor:pointer;transition:border-color .2s ease, box-shadow .2s ease, transform .2s ease;"
-          onclick="openUploadPicker(event)"
-          ondragover="event.preventDefault();this.style.borderColor='#B497CF';this.style.boxShadow='0 0 0 4px rgba(46,232,214,.12)'"
-          ondragleave="this.style.borderColor='rgba(40,215,197,.30)';this.style.boxShadow=''"
-          ondrop="handleDrop(event)">
-          <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:220px;">
-            <div
-              style="width:48px;height:48px;border-radius:16px;background:linear-gradient(135deg,#28d7c5,#78a6ff);display:flex;align-items:center;justify-content:center;font-size:22px;flex:0 0 auto;">
-              📤</div>
-            <div>
-              <div class="surface-heading">Upload from phone or laptop</div>
-              <p class="text-muted">Tap Select files to open your gallery or Files app. Drag and drop still works on
-                desktop.</p>
+            <div class="upload-actions">
+              <input id="u-finput" type="file" multiple onchange="uploadFiles(this.files)" />
+              <button class="btn btn-green" type="button" onclick="event.stopPropagation(); document.getElementById('u-finput').click()">Select files</button>
             </div>
           </div>
-          <div class="upload-actions">
-            <input id="u-finput" type="file" multiple onchange="uploadFiles(this.files)" />
-            <button class="btn btn-green" type="button"
-              onclick="event.stopPropagation(); document.getElementById('u-finput').click()">Select files</button>
+          <div id="upload-progress" class="hidden upload-progress" style="margin-bottom:10px;">
+            <div class="upload-progress-top">
+              <span id="upload-progress-label">Preparing upload</span>
+              <span id="upload-progress-percent">0%</span>
+            </div>
+            <div class="upload-track">
+              <div id="upload-progress-bar" class="upload-bar"></div>
+            </div>
           </div>
+
+          <div id="download-progress" class="hidden upload-progress" style="margin-bottom:10px; background: rgba(0, 255, 204, 0.05); border-color: rgba(0, 255, 204, 0.2);">
+            <div class="upload-progress-top">
+              <span id="download-progress-label" style="color: #00ffcc;">Preparing download</span>
+              <span id="download-progress-percent" style="color: #00ffcc;">0%</span>
+            </div>
+            <div class="upload-track" style="background: rgba(255, 255, 255, 0.05);">
+              <div id="download-progress-bar" class="upload-bar" style="background: linear-gradient(90deg, #00ffcc, #7c9dff); box-shadow: 0 0 10px rgba(0, 255, 204, 0.4); width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- Filter -->
+          <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+            <button class="tab active" id="uf-all" onclick="uFilter('all')">All</button>
+            <button class="tab" id="uf-image" onclick="uFilter('image')">🖼️ Photos</button>
+            <button class="tab" id="uf-video" onclick="uFilter('video')">🎬 Videos</button>
+            <button class="tab" id="uf-doc" onclick="uFilter('doc')">📄 Docs</button>
+            <button class="tab" id="uf-other" onclick="uFilter('other')">📁 Other</button>
+          </div>
+
+          <div id="u-filelist" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
-        <div id="upload-progress" class="hidden upload-progress" style="margin-bottom:10px;">
-          <div class="upload-progress-top">
-            <span id="upload-progress-label">Preparing upload</span>
-            <span id="upload-progress-percent">0%</span>
-          </div>
-          <div class="upload-track">
-            <div id="upload-progress-bar" class="upload-bar"></div>
+
+        <!-- Section: Shared With Me -->
+        <div id="sec-shared" class="hidden">
+          <div class="card" style="margin-bottom:1rem;">
+            <div class="panel-title">
+              <div class="chip">SHARING</div>
+              <h3 style="font-size:14px;font-weight:800;">Files Shared With Me</h3>
+            </div>
+            <div id="shared-file-list" style="display:flex;flex-direction:column;gap:8px;"></div>
           </div>
         </div>
 
-        <div id="download-progress" class="hidden upload-progress" style="margin-bottom:10px; background: rgba(0, 255, 204, 0.05); border-color: rgba(0, 255, 204, 0.2);">
-          <div class="upload-progress-top">
-            <span id="download-progress-label" style="color: #00ffcc;">Preparing download</span>
-            <span id="download-progress-percent" style="color: #00ffcc;">0%</span>
-          </div>
-          <div class="upload-track" style="background: rgba(255, 255, 255, 0.05);">
-            <div id="download-progress-bar" class="upload-bar" style="background: linear-gradient(90deg, #00ffcc, #7c9dff); box-shadow: 0 0 10px rgba(0, 255, 204, 0.4); width: 0%;"></div>
+        <!-- Section: Storage Node Devices -->
+        <div id="sec-devices" class="hidden">
+          <div class="card" style="margin-bottom:1rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+              <div>
+                <div class="panel-title">
+                  <div class="chip">P2P NODES</div>
+                  <h3 style="font-size:14px;font-weight:800;">My Storage Node Devices</h3>
+                </div>
+                <p class="text-muted" style="font-size:12px;">Your personal devices serve as your private cloud storage nodes.</p>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button class="btn btn-purple btn-sm" onclick="openRegisterDeviceModal()">➕ Register Device</button>
+                <a href="/api/devices/download-node-script" class="btn btn-green btn-sm" download>⬇️ Node Client (mycloud_node.py)</a>
+              </div>
+            </div>
+
+            <!-- Device Quick Guide -->
+            <div class="glass-row" style="margin-bottom:14px;">
+              <div class="glass-highlight">💡 How to pair any computer or pendrive (Zero Tunneling)</div>
+              <div class="glass-copy">Download <code>mycloud_node.py</code> and run on any laptop/PC: <br/><code id="user-node-cmd">python mycloud_node.py --server https://your-app.vercel.app --username &lt;YOUR_USERNAME&gt; --password &lt;YOUR_PASSWORD&gt; --dir ~/MyCloudStorage</code></div>
+            </div>
+
+            <div id="device-list" style="display:flex;flex-direction:column;gap:10px;"></div>
           </div>
         </div>
 
-        <!-- Filter -->
-        <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
-          <button class="tab active" id="uf-all" onclick="uFilter('all')">All</button>
-          <button class="tab" id="uf-image" onclick="uFilter('image')">🖼️ Photos</button>
-          <button class="tab" id="uf-video" onclick="uFilter('video')">🎬 Videos</button>
-          <button class="tab" id="uf-doc" onclick="uFilter('doc')">📄 Docs</button>
-          <button class="tab" id="uf-other" onclick="uFilter('other')">📁 Other</button>
+        <!-- Section: Recent Files -->
+        <div id="sec-recent" class="hidden">
+          <div class="card" style="margin-bottom:1rem;">
+            <div class="panel-title">
+              <div class="chip">RECENT</div>
+              <h3 style="font-size:14px;font-weight:800;">Recent Files & Synchronizations</h3>
+            </div>
+            <div id="recent-file-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
         </div>
-
-        <div id="u-filelist" style="display:flex;flex-direction:column;gap:8px;"></div>
       </div>
     </div>
   </div>
@@ -3261,6 +3318,68 @@
       <div id="preview-slot"></div>
       <div class="preview-foot">Preview is shown inline when your browser supports the file type. If it does not render,
         use Download. This view supports images, videos, and browser-readable documents from your private vault.</div>
+    </div>
+  </div>
+
+  <!-- SHARE FILE MODAL -->
+  <div id="share-modal" class="preview-modal hidden" onclick="closeShareModal(event)">
+    <div class="preview-shell" style="max-width: 480px; padding: 20px;" onclick="event.stopPropagation()">
+      <div class="preview-head" style="background:transparent; border-bottom:none; padding:0 0 12px 0;">
+        <div>
+          <div class="preview-head-sub">File Sharing</div>
+          <div id="share-modal-title" class="preview-head-title" style="font-size:18px;">Share File</div>
+        </div>
+        <button class="btn btn-red btn-sm" onclick="closeShareModal()">✕</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:14px; margin-top:10px;">
+        <div>
+          <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:4px;">Target Username</label>
+          <input id="share-target-user" placeholder="Enter username (e.g. bob)" style="width:100%;" />
+        </div>
+        <div>
+          <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:4px;">Permission Level</label>
+          <select id="share-permission" style="width:100%; padding:10px 14px; background:rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.1); border-radius:12px; color:var(--text);">
+            <option value="READ">READ (View file metadata & preview)</option>
+            <option value="DOWNLOAD" selected>DOWNLOAD (View & Download file)</option>
+            <option value="WRITE">WRITE (Full control)</option>
+          </select>
+        </div>
+        <button class="btn btn-purple" onclick="submitFileShare()" style="width:100%; margin-top:8px;">Share Access</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- REGISTER STORAGE DEVICE MODAL -->
+  <div id="register-device-modal" class="preview-modal hidden" onclick="closeRegisterDeviceModal(event)">
+    <div class="preview-shell" style="max-width: 520px; padding: 20px;" onclick="event.stopPropagation()">
+      <div class="preview-head" style="background:transparent; border-bottom:none; padding:0 0 12px 0;">
+        <div>
+          <div class="preview-head-sub">P2P Personal Storage Node</div>
+          <div class="preview-head-title" style="font-size:18px;">Register Storage Node Device</div>
+        </div>
+        <button class="btn btn-red btn-sm" onclick="closeRegisterDeviceModal()">✕</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:14px; margin-top:10px;">
+        <div>
+          <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:4px;">Device Name</label>
+          <input id="reg-dev-name" placeholder="e.g. MacBook Air, Home PC" style="width:100%;" />
+        </div>
+        <div>
+          <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:4px;">Device Form Factor / Type</label>
+          <select id="reg-dev-type" style="width:100%; padding:10px 14px; background:rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.1); border-radius:12px; color:var(--text);">
+            <option value="MacBook">MacBook / Apple Silicon</option>
+            <option value="Desktop" selected>Desktop Workstation / Windows</option>
+            <option value="Linux">Linux Storage Server</option>
+            <option value="Android">Android Mobile Node</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:4px;">Local Storage Directory Path</label>
+          <input id="reg-dev-path" placeholder="e.g. /Users/vishnu/MyCloudStorage" style="width:100%;" />
+          <p style="font-size:11px; color:var(--muted); margin-top:4px;">Actual files will be safely stored in this local folder on your computer.</p>
+        </div>
+        <button class="btn btn-purple" onclick="submitRegisterDevice()" style="width:100%; margin-top:8px;">Register Device Node</button>
+      </div>
     </div>
   </div>
 
@@ -3777,6 +3896,7 @@
       document.getElementById('u-cpass').value = '';
       hideMsg('u-serr');
       showOk('u-sok', message || 'Disconnected. Connect to another cloud to continue.');
+      searchClouds(true);
     }
 
     async function disconnectCloud() {
@@ -3811,8 +3931,16 @@
       }
     }
 
+    let currentPreviewFileTitle = '';
+    let currentPreviewBlobUrl = null;
+
     function previewFile(id, title) {
       currentPreviewFileId = id;
+      currentPreviewFileTitle = title;
+      if (currentPreviewBlobUrl) {
+        URL.revokeObjectURL(currentPreviewBlobUrl);
+        currentPreviewBlobUrl = null;
+      }
       document.getElementById('preview-title').textContent = title;
       document.getElementById('preview-meta').textContent = 'Loading preview...';
       document.getElementById('preview-slot').innerHTML = '<div class="card" style="margin:0;">Loading preview...</div>';
@@ -3832,11 +3960,23 @@
 
       fetch('/api/user/files/' + id + '/preview-meta', { credentials: 'include' })
         .then(r => r.json())
-        .then(meta => {
+        .then(async meta => {
           if (!meta || meta.error) throw new Error(meta.error || 'Unable to load preview metadata');
+          if (meta.is_online === false) throw new Error('Pendrive node is currently offline');
           currentPreviewFileType = meta.file_type;
           document.getElementById('preview-meta').textContent = `${meta.file_type.toUpperCase()} · ${fmtSize(meta.size)} · ${meta.uploaded_at}`;
-          const url = '/api/user/files/' + id + '/preview';
+
+          let url = '/api/user/files/' + id + '/preview';
+          if (!meta.is_local && meta.size > 3.5 * 1024 * 1024) {
+            document.getElementById('preview-slot').innerHTML = '<div class="card" style="margin:0;" id="relay-preview-status">Fetching from active pendrive via relay... 0%</div>';
+            const blob = await fetchFileViaRelay(id, (pct, msg) => {
+              const st = document.getElementById('relay-preview-status');
+              if (st) st.textContent = msg;
+            });
+            currentPreviewBlobUrl = URL.createObjectURL(blob);
+            url = currentPreviewBlobUrl;
+          }
+
           const ext = (meta.original_name.split('.').pop() || '').toLowerCase();
           const isVideo = meta.file_type === 'video' || ['mp4', 'mov', 'webm', 'mkv', 'avi', 'm4v', '3gp'].includes(ext);
           const isImage = meta.file_type === 'image' || ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp'].includes(ext);
@@ -3879,12 +4019,12 @@
           </div>`;
           }
         })
-        .catch(() => {
+        .catch((err) => {
           document.getElementById('preview-meta').textContent = '';
           document.getElementById('preview-slot').innerHTML = `
         <div class="card" style="margin:0;">
           <div style="font-weight:800;margin-bottom:6px;">Preview unavailable</div>
-          <div class="text-muted" style="font-size:12px;line-height:1.6;">Backend not reachable. The popup is open — connect a backend or use a demo file to see content here.</div>
+          <div class="text-muted" style="font-size:12px;line-height:1.6;">${err && err.message ? err.message : 'Unable to reach storage node.'}</div>
         </div>`;
         });
     }
@@ -3896,13 +4036,18 @@
       modal.style.display = '';
       document.getElementById('preview-slot').innerHTML = '';
       document.getElementById('preview-meta').textContent = '';
+      if (currentPreviewBlobUrl) {
+        URL.revokeObjectURL(currentPreviewBlobUrl);
+        currentPreviewBlobUrl = null;
+      }
       currentPreviewFileId = null;
       currentPreviewFileType = null;
+      currentPreviewFileTitle = '';
     }
 
     function downloadPreviewFile() {
       if (!currentPreviewFileId) return;
-      window.location.href = '/api/user/files/' + currentPreviewFileId + '/download';
+      downloadFile(currentPreviewFileId, currentPreviewFileTitle || 'download');
     }
 
     function setUploadProgress(percent, label, isError = false) {
@@ -4033,64 +4178,34 @@
       if (t === 'files') loadAdminCloudSelect();
     }
 
-    async function publishTunnel() {
-      const tunnelEl = document.getElementById('share-tunnel-url');
-      const btn = document.getElementById('btn-copy-tunnel');
-      tunnelEl.innerText = "Publishing tunnel... please wait";
-      tunnelEl.style.color = "var(--accent-2)";
-      btn.disabled = true;
-      btn.innerText = "Connecting...";
-
-      try {
-        const res = await api('/api/tunnel/start', 'POST');
-        if (res && res.success) {
-          tunnelEl.innerText = res.tunnel_url;
-          tunnelEl.style.color = "var(--accent)";
-          btn.disabled = false;
-          btn.innerText = "Copy";
-          btn.className = "btn btn-sm btn-green";
-          btn.onclick = () => copyToClipboard(res.tunnel_url);
-          alert("Tunnel published successfully!");
-        } else {
-          tunnelEl.innerText = "Publishing failed: " + (res ? res.message : "unknown error");
-          tunnelEl.style.color = "var(--danger)";
-          btn.disabled = false;
-          btn.innerText = "Retry";
-          btn.onclick = () => publishTunnel();
-        }
-      } catch (err) {
-        tunnelEl.innerText = "Publishing failed: " + err;
-        tunnelEl.style.color = "var(--danger)";
-        btn.disabled = false;
-        btn.innerText = "Retry";
-        btn.onclick = () => publishTunnel();
-      }
-    }
-
     async function updateServerSharingInfo() {
       try {
-        const status = await api('/api/server/status');
-        if (status) {
-          document.getElementById('share-local-ip').innerText = status.local_ip;
+        const [status, nodes] = await Promise.all([
+          api('/api/server/status').catch(() => null),
+          api('/api/admin/nodes').catch(() => [])
+        ]);
+        const hubUrl = (status && status.hub_url) ? status.hub_url : window.location.origin;
+        const hubEl = document.getElementById('share-hub-url');
+        const cmdEl = document.getElementById('admin-node-cmd');
+        const nodesEl = document.getElementById('admin-nodes-status');
+        const userCmdEl = document.getElementById('user-node-cmd');
 
-          const tunnelEl = document.getElementById('share-tunnel-url');
-          const btn = document.getElementById('btn-copy-tunnel');
-          if (status.tunnel_url) {
-            tunnelEl.innerText = status.tunnel_url;
-            tunnelEl.style.color = "var(--accent)";
-            btn.innerText = "Copy";
-            btn.disabled = false;
-            btn.className = "btn btn-sm btn-green";
-            btn.onclick = () => copyToClipboard(status.tunnel_url);
+        if (hubEl) {
+          hubEl.innerText = hubUrl;
+          hubEl.style.color = 'var(--accent)';
+        }
+        if (cmdEl) {
+          cmdEl.innerText = `python mycloud_node.py --server ${hubUrl} --admin <YOUR_ADMIN> --password <YOUR_PASSWORD>`;
+        }
+        if (userCmdEl) {
+          userCmdEl.innerText = `python mycloud_node.py --server ${hubUrl} --username <YOUR_USERNAME> --password <YOUR_PASSWORD> --dir ~/MyCloudStorage`;
+        }
+        if (nodesEl) {
+          const onlineNodes = Array.isArray(nodes) ? nodes.filter(n => n.status === 'ONLINE') : [];
+          if (onlineNodes.length > 0) {
+            nodesEl.innerHTML = `<span style="color:#22c55e;">🟢 ${onlineNodes.length} active pendrive agent(s): ${onlineNodes.map(n => n.node_name).join(', ')}</span>`;
           } else {
-            if (!tunnelEl.innerText.includes("Publishing")) {
-              tunnelEl.innerText = "Tunnel not active (click Publish)";
-              tunnelEl.style.color = "var(--muted)";
-              btn.innerText = "Publish";
-              btn.disabled = false;
-              btn.className = "btn btn-sm btn-purple";
-              btn.onclick = () => publishTunnel();
-            }
+            nodesEl.innerHTML = `<span style="color:var(--muted);">⚪ No remote agent active right now — run the Desktop App or mycloud_node.py with your pendrive plugged in.</span>`;
           }
         }
       } catch (err) {
@@ -4099,9 +4214,9 @@
     }
 
     function copyToClipboard(text) {
-      if (text && !text.includes("Detecting") && !text.includes("offline") && !text.includes("Starting") && !text.includes("click Publish") && !text.includes("Publishing")) {
+      if (text && !text.includes("Detecting")) {
         navigator.clipboard.writeText(text).then(() => {
-          alert("Host address copied to clipboard!");
+          showToast('📋', 'Copied to clipboard!');
         }).catch(err => {
           console.error("Failed to copy text: ", err);
         });
@@ -4244,16 +4359,17 @@
         setTimeout(() => {
           goto('pg-user');
           document.getElementById('u-username-label').textContent = r.username;
+          setDisconnectedWorkspace('Account created! Connect to an active cloud below.');
         }, 1200);
       } else showErr('ur-err', r.message);
     }
 
-    async function searchClouds() {
+    async function searchClouds(showAll = false) {
       const q = document.getElementById('u-search').value.trim();
       const el = document.getElementById('u-results');
       document.getElementById('u-connect-form').classList.add('hidden');
       hideMsg('u-serr'); hideMsg('u-sok');
-      if (!q) { el.innerHTML = ''; return; }
+      if (!q && !showAll) { el.innerHTML = ''; return; }
       const clouds = await api('/api/clouds/search?q=' + encodeURIComponent(q));
       if (!clouds.length) { el.innerHTML = '<p class="meta-line-lg">No clouds found.</p>'; return; }
       el.innerHTML = clouds.map((c, i) => `
@@ -4265,7 +4381,7 @@
           <p class="meta-line">${c.file_count} files &nbsp;·&nbsp; ${c.limit_gb}GB limit &nbsp;·&nbsp; ${c.is_online ? '<span style="color:#22c55e;">🟢 Online</span>' : '<span style="color:#ff6b7a;">🔴 Offline</span>'}</p>
         </div>
       </div>
-      ${c.is_online ? `<button class="btn btn-green btn-sm" onclick="selectCloud('${c.name}')">Connect</button>` : `<button class="btn btn-red btn-sm" disabled style="opacity: 0.5;">Offline</button>`}
+      ${c.is_online ? `<button class="btn btn-green btn-sm" onclick="selectCloud('${c.name.replace(/'/g, "\\'")}')">Connect</button>` : `<button class="btn btn-red btn-sm" disabled style="opacity: 0.5;">Offline</button>`}
     </div>`).join('');
     }
 
@@ -4291,34 +4407,66 @@
 
     async function uploadFiles(files) {
       if (!files || !files.length) return;
-      const fd = new FormData();
-      for (const f of files) fd.append('files', f);
-      setUploadProgress(0, `Preparing ${files.length} file${files.length === 1 ? '' : 's'}`);
-      const xhr = new XMLHttpRequest();
-      xhr.open('POST', '/api/user/upload', true);
-      xhr.withCredentials = true;
-      xhr.upload.onprogress = (event) => {
-        if (!event.lengthComputable) return;
-        const percent = Math.min(99, Math.round((event.loaded / event.total) * 100));
-        setUploadProgress(percent, percent < 100 ? `Uploading files` : 'Finalizing upload', false);
-      };
-      xhr.onload = () => {
-        try {
-          const r = JSON.parse(xhr.responseText || '{}');
-          if (xhr.status >= 200 && xhr.status < 300 && r.success) {
-            setUploadProgress(100, `Upload successful`, false);
-            document.getElementById('upload-progress-label').textContent = `Uploaded successfully: ${r.uploaded.join(', ')}`;
-            setTimeout(() => document.getElementById('upload-progress').classList.add('hidden'), 4200);
-            loadUserFiles();
-          } else {
-            setUploadProgress(0, r.message || 'Upload failed', true);
+      const fileList = Array.from(files);
+      const uploadedNames = [];
+      const CHUNK_SIZE = 1024 * 1024; // 1 MB chunks (Vercel safe)
+
+      try {
+        for (let fi = 0; fi < fileList.length; fi++) {
+          const file = fileList[fi];
+          const totalChunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
+          setUploadProgress(0, `Preparing ${file.name} (${fi + 1}/${fileList.length})`, false);
+
+          const initRes = await api('/api/transfers/upload/init', 'POST', {
+            filename: file.name,
+            total_size: file.size,
+            total_chunks: totalChunks
+          });
+          if (!initRes || !initRes.success) {
+            throw new Error((initRes && initRes.message) || 'Unable to initialize upload');
           }
-        } catch (err) {
-          setUploadProgress(0, 'Upload failed', true);
+
+          const jobId = initRes.job_id;
+          for (let idx = 0; idx < totalChunks; idx++) {
+            const start = idx * CHUNK_SIZE;
+            const end = Math.min(file.size, start + CHUNK_SIZE);
+            const slice = file.slice(start, end);
+            const upRes = await fetch(`/api/transfers/${jobId}/chunk?index=${idx}`, {
+              method: 'POST',
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/octet-stream' },
+              body: slice
+            });
+            if (!upRes.ok) throw new Error(`Chunk ${idx + 1} failed (${upRes.status})`);
+            const pct = Math.min(92, Math.round(((idx + 1) / totalChunks) * 90));
+            setUploadProgress(pct, `Uploading ${file.name}: ${pct}%`, false);
+          }
+
+          setUploadProgress(95, `Writing ${file.name} to pendrive...`, false);
+          const finRes = await api(`/api/transfers/${jobId}/finalize`, 'POST');
+          if (!finRes || !finRes.success) {
+            throw new Error((finRes && finRes.message) || 'Failed to finalize upload');
+          }
+
+          if (finRes.status !== 'COMPLETED') {
+            // Wait for active pendrive agent to confirm write to pendrive
+            const deadline = Date.now() + 45000;
+            while (Date.now() < deadline) {
+              await new Promise(r => setTimeout(r, 700));
+              const st = await api(`/api/transfers/${jobId}/status`);
+              if (st && st.status === 'COMPLETED') break;
+              if (st && st.status === 'FAILED') throw new Error(st.error_message || 'Pendrive write failed');
+            }
+          }
+          uploadedNames.push(file.name);
         }
-      };
-      xhr.onerror = () => setUploadProgress(0, 'Network error during upload', true);
-      xhr.send(fd);
+
+        setUploadProgress(100, `Uploaded successfully: ${uploadedNames.join(', ')}`, false);
+        setTimeout(() => document.getElementById('upload-progress').classList.add('hidden'), 4200);
+        loadUserFiles();
+      } catch (err) {
+        setUploadProgress(0, (err && err.message) || 'Upload failed', true);
+      }
     }
 
     function handleDrop(e) {
@@ -4412,27 +4560,258 @@
     }
 
     function renderUserFiles() {
-      const files = currentFilter === 'all' ? allUserFiles : allUserFiles.filter(f => f.file_type === currentFilter);
-      const el = document.getElementById('u-filelist');
+      let files = currentFilter === 'all' ? allUserFiles : allUserFiles.filter(f => f.file_type === currentFilter);
+      if (currentNavTab === 'recent') {
+        files = [...files].sort((a,b) => new Date(b.uploaded_at || 0) - new Date(a.uploaded_at || 0));
+      }
+      const el = currentNavTab === 'recent' ? document.getElementById('recent-file-list') : document.getElementById('u-filelist');
+      if (!el) return;
       if (!files.length) { el.innerHTML = emptyState('📂', 'Your vault is empty', 'Upload photos, videos, or documents to get started.'); return; }
-      el.innerHTML = files.map((f, i) => `
-    <div class="card file-card stagger-item ${isCloudOffline ? 'offline-card' : ''}" style="margin-bottom:6px;animation-delay:${Math.min(i * 0.04, 0.28)}s; opacity: ${isCloudOffline ? 0.65 : 1};">
-      <div style="display:flex;align-items:flex-start;gap:12px;flex:1;min-width:0;">
-        <div class="file-thumb ${f.file_type}">${fileEmoji(f.file_type)}</div>
-        <div style="flex:1;min-width:0;">
-          <div class="file-meta">
-            <p style="font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;">${f.original_name}</p>
-            <span class="badge badge-purple">${f.file_type.toUpperCase()}</span>
+      
+      el.innerHTML = files.map((f, i) => {
+        const isOnline = f.device_status === 'ONLINE';
+        const statusBadge = isOnline 
+          ? `<span class="badge" style="background:rgba(34,197,94,0.15); color:#86efac; border:1px solid rgba(34,197,94,0.3);">🟢 ${f.device_name || 'Storage Node'} (ONLINE)</span>`
+          : `<span class="badge" style="background:rgba(239,68,68,0.15); color:#fca5a5; border:1px solid rgba(239,68,68,0.3);">🔴 ${f.device_name || 'Storage Node'} (OFFLINE)</span>`;
+
+        return `
+      <div class="card file-card stagger-item ${!isOnline ? 'offline-card' : ''}" style="margin-bottom:6px;animation-delay:${Math.min(i * 0.04, 0.28)}s; opacity: ${!isOnline ? 0.75 : 1};">
+        <div style="display:flex;align-items:flex-start;gap:12px;flex:1;min-width:0;">
+          <div class="file-thumb ${f.file_type}">${fileEmoji(f.file_type)}</div>
+          <div style="flex:1;min-width:0;">
+            <div class="file-meta">
+              <p style="font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;">${f.original_name}</p>
+              <span class="badge badge-purple">${f.file_type.toUpperCase()}</span>
+              ${statusBadge}
+            </div>
+            <p class="meta-line" style="margin-top:4px;">${fmtSize(f.size)} &nbsp;·&nbsp; ${f.uploaded_at}</p>
           </div>
-          <p class="meta-line" style="margin-top:4px;">${fmtSize(f.size)} &nbsp;·&nbsp; ${f.uploaded_at}</p>
         </div>
-      </div>
-      <div class="file-actions">
-        <button class="btn btn-sm btn-purple" ${isCloudOffline ? 'disabled' : ''} onclick='previewFile(${f.id}, ${JSON.stringify(f.original_name)})'>Preview</button>
-        <button class="btn btn-sm" ${isCloudOffline ? 'disabled' : ''} onclick="downloadFile(${f.id}, '${f.original_name.replace(/'/g, "\\'")}')">Download</button>
-        <button class="btn btn-red btn-sm" ${isCloudOffline ? 'disabled' : ''} onclick="delUserFile(${f.id})">Delete</button>
-      </div>
-    </div>`).join('');
+        <div class="file-actions">
+          <button class="btn btn-sm btn-purple" ${!isOnline ? 'disabled' : ''} onclick='previewFile(${f.id}, ${JSON.stringify(f.original_name)})'>Preview</button>
+          <button class="btn btn-sm" ${!isOnline ? 'disabled' : ''} onclick="downloadFile(${f.id}, '${f.original_name.replace(/'/g, "\\'")}')">Download</button>
+          <button class="btn btn-sm" onclick="openShareModal(${f.id}, '${f.original_name.replace(/'/g, "\\'")}')">Share</button>
+          <button class="btn btn-red btn-sm" onclick="delUserFile(${f.id})">Delete</button>
+        </div>
+      </div>`;
+      }).join('');
+    }
+
+    let currentNavTab = 'myfiles';
+    let userDevicesList = [];
+    let sharedWithMeList = [];
+    let activeShareFileId = null;
+
+    function setNavTab(tab) {
+      currentNavTab = tab;
+      ['myfiles', 'shared', 'devices', 'recent'].forEach(t => {
+        const btn = document.getElementById('navtab-' + t);
+        const sec = document.getElementById('sec-' + t);
+        if (btn) btn.classList.toggle('active', t === tab);
+        if (sec) sec.classList.toggle('hidden', t !== tab);
+      });
+
+      if (tab === 'myfiles' || tab === 'recent') {
+        renderUserFiles();
+      } else if (tab === 'shared') {
+        loadSharedFiles();
+      } else if (tab === 'devices') {
+        const userCmdEl = document.getElementById('user-node-cmd');
+        if (userCmdEl) {
+          userCmdEl.innerText = `python mycloud_node.py --server ${window.location.origin} --username <YOUR_USERNAME> --password <YOUR_PASSWORD> --dir ~/MyCloudStorage`;
+        }
+        loadUserDevices();
+      }
+    }
+
+    async function loadUserDevices() {
+      try {
+        const devs = await api('/api/devices');
+        userDevicesList = Array.isArray(devs) ? devs : [];
+        renderUserDevices();
+      } catch (err) {
+        userDevicesList = [];
+        renderUserDevices();
+      }
+    }
+
+    function renderUserDevices() {
+      const el = document.getElementById('device-list');
+      if (!el) return;
+      if (!userDevicesList.length) {
+        el.innerHTML = emptyState('💻', 'No storage devices registered', 'Register a device or run the storage node script to turn your computer into a personal cloud node.');
+        return;
+      }
+      el.innerHTML = userDevicesList.map((d, i) => {
+        const isOnline = d.status === 'ONLINE';
+        const statusBadge = isOnline 
+          ? '<span class="badge" style="background:rgba(34,197,94,0.15); color:#86efac; border:1px solid rgba(34,197,94,0.3);">🟢 ONLINE</span>' 
+          : '<span class="badge" style="background:rgba(239,68,68,0.15); color:#fca5a5; border:1px solid rgba(239,68,68,0.3);">🔴 OFFLINE</span>';
+        const deviceIcon = d.device_type === 'MacBook' ? '💻' : d.device_type === 'Android' ? '📱' : '🖥️';
+
+        return `
+          <div class="card stagger-item" style="margin-bottom:12px; animation-delay:${i * 0.05}s;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
+              <div style="display:flex; align-items:center; gap:14px;">
+                <div style="width:48px; height:48px; border-radius:16px; background:linear-gradient(135deg,#7c3aed,#c084fc); display:flex; align-items:center; justify-content:center; font-size:24px; box-shadow:0 8px 20px rgba(124,58,237,0.25);">
+                  ${deviceIcon}
+                </div>
+                <div>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <h4 style="font-size:16px; font-weight:800; color:var(--text);">${d.device_name}</h4>
+                    ${statusBadge}
+                  </div>
+                  <p class="meta-line" style="margin-top:3px;">
+                    ID: <code>${d.device_identifier}</code> &nbsp;·&nbsp; ${d.file_count || 0} files (${fmtSize(d.storage_used || 0)})
+                  </p>
+                  <p style="font-size:11px; color:var(--muted); margin-top:2px;">
+                    Storage Path: <code>${d.storage_root}</code>
+                  </p>
+                </div>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <button class="btn btn-sm" onclick="promptRenameDevice(${d.id}, '${d.device_name.replace(/'/g, "\\'")}')">Rename</button>
+                <button class="btn btn-red btn-sm" onclick="deleteDeviceNode(${d.id})">Remove</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function promptRenameDevice(id, oldName) {
+      const newName = prompt('Enter new device name:', oldName);
+      if (!newName || newName === oldName) return;
+      await api(`/api/devices/${id}/rename`, 'PUT', { device_name: newName });
+      loadUserDevices();
+    }
+
+    async function deleteDeviceNode(id) {
+      if (!confirm('Are you sure you want to remove this storage device?')) return;
+      await api(`/api/devices/${id}`, 'DELETE');
+      loadUserDevices();
+    }
+
+    function openRegisterDeviceModal() {
+      document.getElementById('register-device-modal').classList.remove('hidden');
+    }
+    function closeRegisterDeviceModal(e) {
+      if (e && e.target !== e.currentTarget) return;
+      document.getElementById('register-device-modal').classList.add('hidden');
+    }
+
+    async function submitRegisterDevice() {
+      const name = document.getElementById('reg-dev-name').value.trim();
+      const type = document.getElementById('reg-dev-type').value;
+      const path = document.getElementById('reg-dev-path').value.trim();
+      if (!name || !path) {
+        showToast('❌', 'Please fill in device name and storage path');
+        return;
+      }
+      try {
+        const res = await api('/api/devices', 'POST', {
+          device_name: name,
+          device_type: type,
+          storage_root: path
+        });
+        if (res.success) {
+          showToast('💻', 'Storage device node registered!');
+          closeRegisterDeviceModal();
+          loadUserDevices();
+        } else {
+          showToast('❌', res.error || 'Failed to register device');
+        }
+      } catch (err) {
+        showToast('❌', 'Error registering device node');
+      }
+    }
+
+    async function loadSharedFiles() {
+      try {
+        const shared = await api('/api/shares/me');
+        sharedWithMeList = Array.isArray(shared) ? shared : [];
+        renderSharedFiles();
+      } catch (err) {
+        sharedWithMeList = [];
+        renderSharedFiles();
+      }
+    }
+
+    function renderSharedFiles() {
+      const el = document.getElementById('shared-file-list');
+      if (!el) return;
+      if (!sharedWithMeList.length) {
+        el.innerHTML = emptyState('🤝', 'No files shared with you yet', 'When another user shares a file with you, it will appear here.');
+        return;
+      }
+      el.innerHTML = sharedWithMeList.map((f, i) => {
+        const isOnline = f.device_status === 'ONLINE';
+        const statusBadge = isOnline 
+          ? '<span class="badge" style="background:rgba(34,197,94,0.15); color:#86efac; border:1px solid rgba(34,197,94,0.3);">🟢 Node Online</span>'
+          : '<span class="badge" style="background:rgba(239,68,68,0.15); color:#fca5a5; border:1px solid rgba(239,68,68,0.3);">🔴 Node Offline</span>';
+        
+        return `
+          <div class="card file-card stagger-item ${!isOnline ? 'offline-card' : ''}" style="margin-bottom:8px;">
+            <div style="display:flex; align-items:flex-start; gap:12px; flex:1;">
+              <div class="file-thumb ${f.file_type}">${fileEmoji(f.file_type)}</div>
+              <div style="flex:1;">
+                <div class="file-meta">
+                  <p style="font-size:13px; font-weight:800;">${f.original_name}</p>
+                  <span class="badge badge-purple">Shared by ${f.owner_username}</span>
+                  <span class="badge" style="background:rgba(180,151,207,0.2); color:#e8dff5;">${f.permission}</span>
+                  ${statusBadge}
+                </div>
+                <p class="meta-line" style="margin-top:4px;">${fmtSize(f.size)} &nbsp;·&nbsp; Node: ${f.device_name || 'Owner Machine'}</p>
+              </div>
+            </div>
+            <div class="file-actions">
+              <button class="btn btn-sm btn-purple" ${!isOnline ? 'disabled' : ''} onclick="previewFile(${f.id}, '${f.original_name.replace(/'/g, "\\'")}')">Preview</button>
+              <button class="btn btn-sm" ${!isOnline ? 'disabled' : ''} onclick="downloadFile(${f.id}, '${f.original_name.replace(/'/g, "\\'")}')">Download</button>
+              <button class="btn btn-red btn-sm" onclick="revokeShareAccess(${f.share_id})">Remove</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function revokeShareAccess(shareId) {
+      await api(`/api/shares/${shareId}`, 'DELETE');
+      loadSharedFiles();
+    }
+
+    function openShareModal(fileId, fileName) {
+      activeShareFileId = fileId;
+      document.getElementById('share-modal-title').textContent = 'Share ' + fileName;
+      document.getElementById('share-target-user').value = '';
+      document.getElementById('share-modal').classList.remove('hidden');
+    }
+    function closeShareModal(e) {
+      if (e && e.target !== e.currentTarget) return;
+      document.getElementById('share-modal').classList.add('hidden');
+    }
+
+    async function submitFileShare() {
+      const targetUser = document.getElementById('share-target-user').value.trim();
+      const permission = document.getElementById('share-permission').value;
+      if (!targetUser || !activeShareFileId) {
+        showToast('❌', 'Please enter target username');
+        return;
+      }
+      try {
+        const res = await api('/api/shares', 'POST', {
+          file_id: activeShareFileId,
+          shared_with: targetUser,
+          permission: permission
+        });
+        if (res.success) {
+          showToast('🤝', res.message || 'File shared successfully!');
+          closeShareModal();
+        } else {
+          showToast('❌', res.error || 'Sharing failed');
+        }
+      } catch (err) {
+        showToast('❌', 'Error sharing file');
+      }
     }
 
     async function delUserFile(id) {
@@ -4456,6 +4835,50 @@
       }
     }
 
+    async function fetchFileViaRelay(fileId, onProgress) {
+      const initRes = await api(`/api/user/files/${fileId}/download/init`, 'POST');
+      if (!initRes || initRes.error) {
+        throw new Error((initRes && initRes.error) || 'Failed to initialize download');
+      }
+      if (initRes.mode === 'direct') {
+        const resp = await fetch(initRes.url, { credentials: 'include' });
+        if (!resp.ok) throw new Error('Status ' + resp.status);
+        return await resp.blob();
+      }
+
+      const jobId = initRes.job_id;
+      const totalChunks = initRes.total_chunks || 1;
+      const received = new Array(totalChunks);
+      let fetchedCount = 0;
+      const deadline = Date.now() + 90000;
+
+      while (fetchedCount < totalChunks) {
+        if (Date.now() > deadline) throw new Error('Timed out waiting for pendrive agent');
+        const st = await api(`/api/transfers/${jobId}/status`);
+        if (!st || st.error) throw new Error((st && st.error) || 'Relay status error');
+        if (st.status === 'FAILED') throw new Error(st.error_message || 'Pendrive failed to stream file');
+
+        const avail = st.available_chunks || [];
+        let pulledAny = false;
+        for (const idx of avail) {
+          if (received[idx] !== undefined) continue;
+          const cr = await fetch(`/api/transfers/${jobId}/chunk/${idx}`, { credentials: 'include' });
+          if (cr.ok) {
+            received[idx] = await cr.arrayBuffer();
+            fetchedCount++;
+            pulledAny = true;
+            const pct = Math.min(99, Math.round((fetchedCount / totalChunks) * 100));
+            if (onProgress) onProgress(pct, `Fetching from pendrive: ${pct}%`);
+          }
+        }
+        if (fetchedCount >= totalChunks) break;
+        if (!pulledAny) await new Promise(r => setTimeout(r, 450));
+      }
+
+      await api(`/api/transfers/${jobId}/ack`, 'POST').catch(() => null);
+      return new Blob(received);
+    }
+
     async function downloadFile(id, originalName) {
       const progressPanel = document.getElementById('download-progress');
       const progressBar = document.getElementById('download-progress-bar');
@@ -4467,30 +4890,28 @@
       progressPercent.textContent = '0%';
       progressLabel.textContent = 'Starting download: ' + originalName;
 
-      if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.save_file === 'function') {
-        try {
+      try {
+        const initRes = await api(`/api/user/files/${id}/download/init`, 'POST');
+        if (!initRes || initRes.error) {
+          throw new Error((initRes && initRes.error) || 'Unable to start download');
+        }
+
+        if (initRes.mode === 'direct' && window.pywebview && window.pywebview.api && typeof window.pywebview.api.save_file === 'function') {
           const res = await window.pywebview.api.save_file(id);
           if (res && res.success) {
             showToast('💾', 'File saved successfully!');
             showDownloadProgress(100, 'Saved successfully!');
           } else if (res && res.message && res.message !== "Save cancelled") {
-            showToast('❌', 'Error: ' + res.message);
-            showDownloadProgress(0, 'Download failed: ' + res.message);
-            setTimeout(() => progressPanel.classList.add('hidden'), 4000);
+            throw new Error(res.message);
           } else {
             progressPanel.classList.add('hidden');
           }
-        } catch (err) {
-          showToast('❌', 'Download error');
-          showDownloadProgress(0, 'Error: ' + err.message);
-          setTimeout(() => progressPanel.classList.add('hidden'), 4000);
+          return;
         }
-      } else {
-        try {
-          const downloadUrl = '/api/user/files/' + id + '/download';
-          const response = await fetch(downloadUrl, { credentials: 'include' });
+
+        if (initRes.mode === 'direct') {
+          const response = await fetch(initRes.url, { credentials: 'include' });
           if (!response.ok) throw new Error('Status ' + response.status);
-          
           const contentLength = response.headers.get('content-length');
           if (!contentLength) {
             const blob = await response.blob();
@@ -4498,12 +4919,10 @@
             showDownloadProgress(100, 'Saved successfully!');
             return;
           }
-          
           const totalBytes = parseInt(contentLength, 10);
           let receivedBytes = 0;
           const reader = response.body.getReader();
           const chunks = [];
-          
           while (true) {
             const { done, value } = await reader.read();
             if (done) break;
@@ -4512,15 +4931,51 @@
             const percent = Math.round((receivedBytes / totalBytes) * 100);
             showDownloadProgress(percent, `Downloading: ${fmtSize(receivedBytes)} of ${fmtSize(totalBytes)}`);
           }
-          
           const blob = new Blob(chunks);
           triggerBrowserDownload(blob, originalName);
           showDownloadProgress(100, 'Saved successfully!');
-        } catch (err) {
-          showToast('❌', 'Download failed');
-          showDownloadProgress(0, 'Download failed: ' + err.message);
-          setTimeout(() => progressPanel.classList.add('hidden'), 4000);
+          return;
         }
+
+        // Zero-tunnel relay download from active pendrive
+        showDownloadProgress(5, 'Requesting file from active pendrive...');
+        const jobId = initRes.job_id;
+        const totalChunks = initRes.total_chunks || 1;
+        const received = new Array(totalChunks);
+        let fetchedCount = 0;
+        const deadline = Date.now() + 90000;
+
+        while (fetchedCount < totalChunks) {
+          if (Date.now() > deadline) throw new Error('Timed out waiting for pendrive agent');
+          const st = await api(`/api/transfers/${jobId}/status`);
+          if (!st || st.error) throw new Error((st && st.error) || 'Relay status error');
+          if (st.status === 'FAILED') throw new Error(st.error_message || 'Pendrive failed to stream file');
+
+          const avail = st.available_chunks || [];
+          let pulledAny = false;
+          for (const idx of avail) {
+            if (received[idx] !== undefined) continue;
+            const cr = await fetch(`/api/transfers/${jobId}/chunk/${idx}`, { credentials: 'include' });
+            if (cr.ok) {
+              received[idx] = await cr.arrayBuffer();
+              fetchedCount++;
+              pulledAny = true;
+              const pct = Math.min(99, Math.round((fetchedCount / totalChunks) * 100));
+              showDownloadProgress(pct, `Streaming from pendrive: ${pct}%`);
+            }
+          }
+          if (fetchedCount >= totalChunks) break;
+          if (!pulledAny) await new Promise(r => setTimeout(r, 450));
+        }
+
+        await api(`/api/transfers/${jobId}/ack`, 'POST').catch(() => null);
+        const blob = new Blob(received);
+        triggerBrowserDownload(blob, originalName);
+        showDownloadProgress(100, 'Saved successfully!');
+      } catch (err) {
+        showToast('❌', 'Download failed');
+        showDownloadProgress(0, 'Download failed: ' + err.message);
+        setTimeout(() => progressPanel.classList.add('hidden'), 4000);
       }
     }
 

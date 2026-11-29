@@ -58,14 +58,6 @@ def run_build():
     pyinstaller_args.append(f'--add-data=templates{sep}templates')
     pyinstaller_args.append(f'--add-data=static{sep}static')
 
-    # Add cloudflared tunnel client if it exists locally
-    binary_name = 'cloudflared.exe' if sys.platform == 'win32' else 'cloudflared'
-    if os.path.exists(binary_name):
-        print(f"📦 Bundling tunnel client: {binary_name}")
-        pyinstaller_args.append(f'--add-binary={binary_name}{sep}.')
-    else:
-        print(f"⚠️  No local '{binary_name}' found. The app will build without a bundled tunnel client.")
-
     if sys.platform == 'darwin':
         # macOS specific options
         pyinstaller_args.append('--windowed')
@@ -100,7 +92,7 @@ def run_build():
             
             # Use zip utility via shell to preserve macOS metadata/permissions
             try:
-                subprocess.run(['zip', '-r', zip_output, 'MyCloud.app'], cwd='dist', check=True)
+                subprocess.run(['zip', '-ry', zip_output, 'MyCloud.app'], cwd='dist', check=True)
                 print(f"✅ Created ZIP: {zip_output}")
             except Exception as e:
                 print(f"❌ Failed to zip app bundle: {e}")

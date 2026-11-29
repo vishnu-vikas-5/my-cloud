@@ -1,0 +1,10 @@
+{
+  "scripts": {
+    "check": "python3 -m py_compile app.py api/index.py mycloud_node.py build.py",
+    "start": "python3 app.py --server"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.8",
+    "@neon/env": "^2.1.11"
+  }
+}

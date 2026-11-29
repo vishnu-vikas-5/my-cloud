@@ -25,3 +25,7 @@ Thumbs.db
 # Local tunnel clients
 cloudflared
 cloudflared.exe
+.neon
+.env
+.env.local
+node_modules/

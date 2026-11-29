@@ -3,7 +3,5 @@ flask-cors
 psycopg2-binary
 python-dotenv
 Pillow
-pywebview
-pyinstaller
 gunicorn
 requests
