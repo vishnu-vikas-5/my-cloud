@@ -25,6 +25,8 @@ from psycopg2.pool import ThreadedConnectionPool
 # pyrefly: ignore [missing-import]
 from dotenv import load_dotenv
 
+if getattr(sys, 'frozen', False) and hasattr(sys, '_MEIPASS'):
+    load_dotenv(os.path.join(sys._MEIPASS, '.env'))
 load_dotenv('.env.local')
 load_dotenv('.env')
 
@@ -2809,11 +2811,11 @@ def force_sync():
 @app.route('/api/server/status')
 def server_status():
     config = load_config() or {}
-    central_url = os.getenv('CENTRAL_HUB_URL') or config.get('central_url') or ''
+    central_url = os.getenv('CENTRAL_HUB_URL') or config.get('central_url') or 'https://my-cloud-portal.onrender.com'
     if IS_CLOUD_HOST:
         host_url = (os.getenv('RENDER_EXTERNAL_URL') or request.host_url).rstrip('/')
     else:
-        host_url = central_url or request.host_url.rstrip('/')
+        host_url = central_url
     return jsonify({
         'is_cloud_host': IS_CLOUD_HOST,
         'is_vercel': IS_VERCEL,

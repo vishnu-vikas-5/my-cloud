@@ -57,6 +57,8 @@ def run_build():
     # Add templates and static assets
     pyinstaller_args.append(f'--add-data=templates{sep}templates')
     pyinstaller_args.append(f'--add-data=static{sep}static')
+    if os.path.exists('.env'):
+        pyinstaller_args.append(f'--add-data=.env{sep}.')
 
     if sys.platform == 'darwin':
         # macOS specific options

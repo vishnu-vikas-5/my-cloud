@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark light" />
   <title>MyCloud</title>
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -2467,6 +2468,583 @@
     body[data-theme="light"] .icon-btn__icon svg {
       stroke: #333;
     }
+
+    /* ── MINIMAL COASTAL LINEN THEME (#B3C8CF, #BED7DC, #F1EEDC, #E5DDC5) ── */
+    :root {
+      color-scheme: dark;
+      --bg: #131D21;
+      --bg-2: #1B282D;
+      --surface: #1B282D;
+      --surface-strong: #24343B;
+      --text: #F1EEDC;
+      --text-soft: #E5DDC5;
+      --muted: #B3C8CF;
+      --line: rgba(179, 200, 207, 0.25);
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.2);
+      --accent: #BED7DC;
+      --accent-2: #B3C8CF;
+      --danger: #fca5a5;
+      --chip-bg: rgba(190, 215, 220, 0.16);
+      --chip-text: #BED7DC;
+      --badge-green-bg: rgba(190, 215, 220, 0.18);
+      --badge-green-text: #BED7DC;
+      --badge-purple-bg: rgba(229, 221, 197, 0.14);
+      --badge-purple-text: #E5DDC5;
+      --radius: 12px;
+      scrollbar-color: #4A636C #1B282D;
+    }
+
+    html[data-theme="light"],
+    :root[data-theme="light"],
+    body[data-theme="light"] {
+      color-scheme: light;
+      --bg: #F1EEDC;
+      --bg-2: #E5DDC5;
+      --surface: #FAF8F0;
+      --surface-strong: #E5DDC5;
+      --text: #1A2B32;
+      --text-soft: #2D424A;
+      --muted: #4B616A;
+      --line: #B3C8CF;
+      --shadow: 0 10px 26px rgba(26, 43, 50, 0.08);
+      --shadow-soft: 0 1px 3px rgba(26, 43, 50, 0.05);
+      --accent: #B3C8CF;
+      --accent-2: #BED7DC;
+      --danger: #b91c1c;
+      --chip-bg: #BED7DC;
+      --chip-text: #1A2B32;
+      --badge-green-bg: #BED7DC;
+      --badge-green-text: #1A2B32;
+      --badge-purple-bg: #E5DDC5;
+      --badge-purple-text: #1A2B32;
+      scrollbar-color: #8CA6B0 #E5DDC5;
+    }
+
+    /* Remove decorative orbs, noise, dot grid, and heavy glows */
+    .aurora,
+    .glowing-orb,
+    .bg-ring,
+    #dot-field-canvas,
+    #dot-field-svg,
+    body::before,
+    body::after,
+    .card::before,
+    .stats-card::before,
+    .hero-shell::before,
+    .hero-shell::after,
+    .auth-side::before,
+    .auth-side::after,
+    .topbar::after,
+    .btn::before,
+    .btn::after {
+      display: none !important;
+      content: none !important;
+    }
+
+    html,
+    body {
+      background: var(--bg) !important;
+      color: var(--text) !important;
+    }
+
+    .topbar {
+      background: var(--bg-2) !important;
+      border-bottom: 1px solid var(--line) !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      min-height: 56px;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--accent-2) !important;
+      border: 1px solid var(--line);
+      box-shadow: none !important;
+      font-size: 15px;
+      color: #1A2B32;
+    }
+
+    .brand-name,
+    .gradient-text {
+      background: none !important;
+      -webkit-background-clip: initial !important;
+      background-clip: initial !important;
+      color: var(--text) !important;
+      animation: none !important;
+    }
+
+    .tab-bar {
+      position: relative;
+      display: inline-flex;
+      width: fit-content;
+      max-width: calc(100% - 2.5rem);
+      margin: 14px auto 4px;
+      padding: 5px !important;
+      gap: 4px;
+      flex-wrap: wrap;
+      border-radius: 999px !important;
+      background: linear-gradient(
+        180deg,
+        rgba(179, 200, 207, 0.28) 0%,
+        rgba(229, 221, 197, 0.38) 100%
+      ) !important;
+      border: 1px solid rgba(255, 255, 255, 0.55) !important;
+      box-shadow:
+        0 12px 30px rgba(26, 43, 50, 0.10),
+        0 2px 5px rgba(26, 43, 50, 0.05),
+        inset 0 1px 2px rgba(26, 43, 50, 0.06),
+        inset 0 -1px 1px rgba(255, 255, 255, 0.72) !important;
+      backdrop-filter: blur(22px) saturate(1.65) !important;
+      -webkit-backdrop-filter: blur(22px) saturate(1.65) !important;
+      isolation: isolate;
+    }
+
+    .tab-bar::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      padding: 1.2px;
+      border-radius: inherit;
+      pointer-events: none;
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.92) 0%,
+        rgba(179, 200, 207, 0.45) 35%,
+        rgba(255, 255, 255, 0.3) 65%,
+        rgba(255, 255, 255, 0.88) 100%
+      );
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      z-index: 4;
+    }
+
+    .tab-bar.tab-bar-inline {
+      margin: 0 0 1rem 0;
+    }
+
+    .liquid-pill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0;
+      border: none;
+      background: radial-gradient(
+        ellipse at 50% 45%,
+        rgba(255, 255, 255, 0.08) 42%,
+        rgba(255, 255, 255, 0.28) 82%,
+        rgba(190, 215, 220, 0.44) 100%
+      );
+      box-shadow:
+        0 8px 20px rgba(26, 43, 50, 0.14),
+        0 2px 5px rgba(26, 43, 50, 0.06),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.95),
+        inset 0 -2px 5px rgba(125, 160, 173, 0.34),
+        inset 2px 0 4px rgba(255, 255, 255, 0.52),
+        inset -2px 0 4px rgba(179, 200, 207, 0.28);
+      backdrop-filter: blur(3px) brightness(1.07) saturate(1.55) contrast(1.04);
+      -webkit-backdrop-filter: blur(3px) brightness(1.07) saturate(1.55) contrast(1.04);
+      transition:
+        transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        width 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.18s ease;
+    }
+
+    .liquid-pill::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      padding: 1.5px;
+      border-radius: inherit;
+      pointer-events: none;
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.98) 0%,
+        rgba(255, 255, 255, 0.35) 20%,
+        rgba(26, 43, 50, 0.14) 50%,
+        rgba(190, 215, 220, 0.58) 78%,
+        rgba(255, 255, 255, 0.96) 100%
+      );
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+    }
+
+    .liquid-pill--svg {
+      backdrop-filter: url(#glass-distortion-filter) brightness(1.06) saturate(1.45) contrast(1.04);
+      -webkit-backdrop-filter: url(#glass-distortion-filter) brightness(1.06) saturate(1.45) contrast(1.04);
+    }
+
+    .tab {
+      position: relative;
+      z-index: 3;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border-radius: 999px !important;
+      padding: 7px 14px;
+      background: transparent !important;
+      border: 1px solid transparent !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      color: #243840;
+      font-weight: 500;
+      transition: color 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+
+    .tab:hover {
+      color: #1A2B32;
+      background: transparent !important;
+      transform: scale(1.03);
+    }
+
+    .tab.active {
+      background: transparent !important;
+      border-color: transparent !important;
+      color: #1A2B32 !important;
+      font-weight: 600;
+      animation: none !important;
+    }
+
+    .svg-icon {
+      display: inline-block;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+    .status-dot.online { background: #16a34a; }
+    .status-dot.offline { background: #dc2626; }
+
+    .card,
+    body[data-theme="light"] .card,
+    .stat-card,
+    .soft-panel,
+    .glass-row,
+    .stats-card,
+    .search-result,
+    .upload-progress,
+    .hero-shell,
+    body[data-theme="light"] .hero-shell,
+    .choice-card,
+    body[data-theme="light"] .choice-card,
+    .auth-shell {
+      background: var(--surface) !important;
+      border: 1px solid var(--line) !important;
+      border-radius: var(--radius) !important;
+      box-shadow: var(--shadow-soft) !important;
+      backdrop-filter: none !important;
+    }
+
+    body[data-theme="light"] .choice-card {
+      background: #FAF8F0 !important;
+      border-color: #B3C8CF !important;
+    }
+
+    .choice-card:hover,
+    .search-result:hover,
+    .file-card:hover:not(.offline-card) {
+      transform: none !important;
+      border-color: var(--muted) !important;
+      box-shadow: none !important;
+    }
+
+    .auth-side {
+      background: var(--accent-2) !important;
+      color: #1A2B32 !important;
+      border-right: 1px solid var(--line);
+    }
+
+    .auth-side .section-title,
+    .auth-side .auth-title {
+      color: #1A2B32 !important;
+    }
+
+    .auth-copy,
+    .auth-item span {
+      color: #2D424A !important;
+    }
+
+    .auth-item,
+    .auth-kicker,
+    .hero-kicker {
+      background: var(--bg) !important;
+      border: 1px solid var(--line) !important;
+      color: var(--text) !important;
+      border-radius: 10px !important;
+    }
+
+    body[data-theme="light"] .auth-item,
+    body[data-theme="light"] .auth-kicker {
+      background: #FAF8F0 !important;
+      color: #1A2B32 !important;
+    }
+
+    .auth-panel {
+      background: var(--surface) !important;
+      backdrop-filter: none !important;
+    }
+
+    input,
+    select,
+    .form-select,
+    textarea {
+      background: var(--bg) !important;
+      border: 1px solid var(--line) !important;
+      border-radius: 8px !important;
+      color: var(--text) !important;
+      backdrop-filter: none !important;
+      box-shadow: none !important;
+      padding: 9px 12px;
+    }
+
+    input:focus,
+    select:focus,
+    .form-select:focus,
+    textarea:focus {
+      border-color: var(--text) !important;
+      box-shadow: 0 0 0 2px color-mix(in oklab, var(--text) 16%, transparent) !important;
+    }
+
+    .btn {
+      border-radius: 8px !important;
+      padding: 8px 14px;
+      font-weight: 500;
+      font-size: 13px;
+      background: var(--surface-strong) !important;
+      border: 1px solid var(--line) !important;
+      color: var(--text) !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      filter: none !important;
+      transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease !important;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: none !important;
+      border-color: var(--muted) !important;
+      filter: none !important;
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--text) !important;
+      outline-offset: 2px;
+      box-shadow: none !important;
+    }
+
+    .btn-purple,
+    body[data-theme="light"] .btn-purple {
+      background: var(--text) !important;
+      color: var(--bg) !important;
+      border-color: var(--text) !important;
+      font-weight: 600;
+    }
+
+    .btn-green,
+    body[data-theme="light"] .btn-green {
+      background: var(--accent) !important;
+      color: #1A2B32 !important;
+      border-color: var(--line) !important;
+      font-weight: 600;
+    }
+
+    .btn-purple:hover:not(:disabled),
+    body[data-theme="light"] .btn-purple:hover:not(:disabled) {
+      opacity: 0.88;
+      color: var(--bg) !important;
+    }
+
+    .btn-green:hover:not(:disabled),
+    body[data-theme="light"] .btn-green:hover:not(:disabled) {
+      background: var(--accent-2) !important;
+      color: #1A2B32 !important;
+    }
+
+    .btn-red {
+      background: transparent !important;
+      color: var(--danger) !important;
+      border-color: color-mix(in oklab, var(--danger) 40%, transparent) !important;
+    }
+
+    .btn-red:hover:not(:disabled) {
+      background: color-mix(in oklab, var(--danger) 12%, transparent) !important;
+      border-color: var(--danger) !important;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 12px;
+    }
+
+    .panel-title {
+      margin-bottom: 10px;
+    }
+
+    .panel-title .chip {
+      display: none;
+    }
+
+    .glow-pill {
+      display: none;
+    }
+
+    .screen-banner {
+      margin-bottom: 1rem;
+    }
+
+    .section-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .upload-picker {
+      background: var(--surface) !important;
+      border: 1px dashed var(--line) !important;
+      border-radius: var(--radius) !important;
+      padding: 14px;
+    }
+
+    .file-thumb {
+      width: 40px !important;
+      height: 40px !important;
+      border-radius: 8px !important;
+      background: var(--surface-strong) !important;
+      border: 1px solid var(--line);
+      box-shadow: none !important;
+      font-size: 18px !important;
+    }
+
+    .file-card:hover .file-thumb {
+      transform: none !important;
+    }
+
+    .choice-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--surface-strong) !important;
+      border: 1px solid var(--line);
+      color: var(--text) !important;
+      box-shadow: none !important;
+      font-size: 18px;
+    }
+
+    .badge {
+      border-radius: 6px !important;
+      font-weight: 500;
+      padding: 2px 7px;
+    }
+
+    .usage-track,
+    .upload-track {
+      height: 6px !important;
+      background: var(--line) !important;
+    }
+
+    .usage-fill,
+    .upload-bar {
+      background: var(--text) !important;
+    }
+
+    .upload-bar::after {
+      display: none !important;
+    }
+
+    .preview-shell {
+      background: var(--surface) !important;
+      border: 1px solid var(--line) !important;
+      border-radius: 14px !important;
+      box-shadow: var(--shadow) !important;
+      color: var(--text) !important;
+    }
+
+    .preview-head,
+    .preview-foot {
+      background: var(--surface) !important;
+      border-color: var(--line) !important;
+    }
+
+    .dock-panel {
+      background: var(--surface) !important;
+      border: 1px solid var(--line) !important;
+      border-radius: 14px !important;
+      box-shadow: var(--shadow) !important;
+      padding: 8px 12px !important;
+      gap: 10px !important;
+    }
+
+    .dock-item {
+      width: 42px !important;
+      height: 42px !important;
+    }
+
+    .icon-btn__back {
+      display: none !important;
+    }
+
+    .icon-btn__front {
+      background: var(--surface-strong) !important;
+      border: 1px solid var(--line) !important;
+      border-radius: 10px !important;
+      box-shadow: none !important;
+    }
+
+    .icon-btn__icon svg {
+      stroke: var(--text) !important;
+    }
+
+    .empty-state {
+      border-radius: var(--radius) !important;
+      background: transparent !important;
+      border: 1px dashed var(--line) !important;
+    }
+
+    .empty-state-icon {
+      animation: none !important;
+      font-size: 28px !important;
+    }
+
+    details.minimal-details summary {
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--muted);
+      list-style: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      user-select: none;
+    }
+
+    details.minimal-details summary:hover {
+      color: var(--text);
+    }
+
+    @media (forced-colors: active) {
+      .card, .btn, input, select, .tab {
+        border: 1px solid ButtonBorder !important;
+      }
+      .btn-purple, .btn-green {
+        background: ButtonFace !important;
+        color: ButtonText !important;
+      }
+    }
   </style>
 </head>
 
@@ -2505,7 +3083,10 @@
     </a>
     <div class="card hero-shell" style="max-width:680px; width:100%; padding:2.5rem; text-align:center;">
       <div style="position:relative; z-index:1; display:flex; flex-direction:column; align-items:center;">
-        <div class="hero-kicker hero-animate">☁️ MyCloud Vault</div>
+        <div class="hero-kicker hero-animate" style="display:inline-flex;align-items:center;gap:8px;">
+          <svg class="svg-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+          MyCloud Vault
+        </div>
         <h1 class="hero-title hero-animate d1"
           style="max-width:none; font-size:42px; margin:20px 0 12px; line-height:1.1; letter-spacing:-0.03em; text-align:center;">
           <span class="gradient-text">Access Personal Cloud</span></h1>
@@ -2516,15 +3097,19 @@
 
         <div class="login-choices hero-animate d3">
           <div class="card choice-card" onclick="goto('pg-admin-login')">
-            <div class="choice-icon admin" style="margin:0 auto 12px auto;">🛡️</div>
+            <div class="choice-icon admin" style="margin:0 auto 12px auto;">
+              <svg class="svg-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
             <p class="choice-title">Admin Portal</p>
-            <p class="choice-desc">Manage storage & users</p>
+            <p class="choice-desc">Manage storage &amp; users</p>
           </div>
 
           <div class="card choice-card" onclick="goto('pg-user-login')">
-            <div class="choice-icon user" style="margin:0 auto 12px auto;">👤</div>
+            <div class="choice-icon user" style="margin:0 auto 12px auto;">
+              <svg class="svg-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
             <p class="choice-title">User Portal</p>
-            <p class="choice-desc">Upload & access files</p>
+            <p class="choice-desc">Upload &amp; access files</p>
           </div>
         </div>
 
@@ -2541,7 +3126,10 @@
     style="display:flex;align-items:center;justify-content:center;min-height:100vh;padding:1.25rem;">
     <div class="card auth-shell">
       <div class="auth-side">
-        <div class="auth-kicker">🛡️ Admin console</div>
+        <div class="auth-kicker">
+          <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Admin console
+        </div>
         <div class="auth-title">Create and control clouds.</div>
         <div class="auth-copy">Set storage paths, manage users, and keep your private cloud organized from one place.
         </div>
@@ -2610,20 +3198,32 @@
   <div id="pg-admin" class="hidden page-shell" style="min-height:100vh;display:flex;flex-direction:column;">
     <div class="topbar">
       <div style="display:flex;align-items:center;gap:10px;">
-        <div class="brand-mark">🛡️</div>
+        <div class="brand-mark">
+          <svg class="svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
         <span class="brand-name">Admin Panel</span>
       </div>
       <div style="display:flex;align-items:center;gap:10px;justify-content:flex-end;">
         <button class="btn btn-sm theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle theme" title="Toggle theme">
-          <span class="theme-icon-label">🌙</span>
+          <span class="theme-icon-label"></span>
         </button>
         <button class="btn btn-sm" onclick="api('/api/admin/logout','POST').then(()=>goto('pg-landing'))">Sign out</button>
       </div>
     </div>
-    <div class="tab-bar">
-      <button class="tab active" id="tab-clouds" onclick="adminTab('clouds')">☁️ My Clouds</button>
-      <button class="tab" id="tab-users" onclick="adminTab('users')">👥 Users</button>
-      <button class="tab" id="tab-files" onclick="adminTab('files')">📁 Files</button>
+    <div class="tab-bar liquid-nav">
+      <div class="liquid-pill"></div>
+      <button class="tab active" id="tab-clouds" onclick="adminTab('clouds')">
+        <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+        My Clouds
+      </button>
+      <button class="tab" id="tab-users" onclick="adminTab('users')">
+        <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Users
+      </button>
+      <button class="tab" id="tab-files" onclick="adminTab('files')">
+        <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+        Files
+      </button>
     </div>
     <div class="screen-shell" style="padding:1.25rem;flex:1;width:100%;">
       <div class="screen-banner">
@@ -2631,51 +3231,27 @@
           <div class="section-title">Admin workspace</div>
           <div class="section-sub">Create clouds, review users, and inspect files in one place.</div>
         </div>
-        <div class="glow-pill">⚡ Live control center</div>
+        <div class="glow-pill"><svg class="svg-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Live control center</div>
       </div>
 
       <!-- CLOUDS TAB -->
       <div id="tc-clouds">
-        <!-- SINGLE VERCEL HUB & PENDRIVE AGENT CARD -->
-        <div class="card" id="sharing-info-card"
-          style="margin-bottom:1rem; background:linear-gradient(135deg, rgba(180, 151, 207, 0.05), rgba(124, 157, 255, 0.05)); border-color: rgba(255, 255, 255, 0.1);">
-          <div class="panel-title" style="display:flex; justify-content:space-between; align-items:center;">
-            <div style="display:flex; align-items:center; gap:8px;">
-              <div class="chip" style="background:rgba(180, 151, 207, 0.15); color:var(--accent);">SINGLE HUB</div>
-              <h3 style="font-size:14px;font-weight:800;">Central Hub & Pendrive Relay</h3>
+        <!-- HOST LINK & PENDRIVE STATUS CARD -->
+        <div class="card" id="sharing-info-card" style="margin-bottom:1rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div>
+              <h3 style="font-size:14px; font-weight:700;">Share Link</h3>
+              <p class="text-caption" style="margin-top:2px;">Users open this link to access active pendrives while your Desktop App is running.</p>
             </div>
-            <span style="font-size:11px; color:var(--muted); font-weight:600;" id="server-status-badge">🟢 ZERO-TUNNEL READY</span>
+            <span style="font-size:12px; color:var(--muted);" id="admin-nodes-status">Checking pendrive status...</span>
           </div>
-          <p class="text-caption" style="margin-bottom:12px; font-size:12px; color:var(--muted);">
-            One shared Vercel link operates across all active pendrives. Metadata lives in the central database while real files stay strictly on each pendrive.
-          </p>
-          <div style="display:grid; grid-template-columns:1fr; gap:10px;">
-            <div
-              style="padding:10px; border-radius:10px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.04); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-              <div>
-                <p style="font-size:11px; font-weight:700; color:var(--accent); text-transform:uppercase;">Single Global Link (Share With Anyone)</p>
-                <p id="share-hub-url"
-                  style="font-family:monospace; font-size:13px; color:var(--accent); margin-top:2px; word-break:break-all;">
-                  Detecting...</p>
-              </div>
-              <button class="btn btn-sm btn-green" id="btn-copy-hub" style="padding:3px 10px; font-size:11px;"
-                onclick="copyToClipboard(document.getElementById('share-hub-url').innerText)">Copy</button>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--bg);">
+            <div style="min-width:0; flex:1;">
+              <div id="share-hub-url" style="font-family:var(--mono); font-size:13px; color:var(--text); word-break:break-all;">https://my-cloud-portal.onrender.com</div>
             </div>
-            <div
-              style="padding:10px; border-radius:10px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.04); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-              <div style="flex:1; min-width:220px;">
-                <p style="font-size:11px; font-weight:700; color:var(--accent-2); text-transform:uppercase;">Link Any Laptop / Pendrive (No Tunneling)</p>
-                <p id="admin-node-cmd"
-                  style="font-family:monospace; font-size:12px; color:var(--text); margin-top:4px; word-break:break-all;">
-                  python mycloud_node.py --server https://your-app.vercel.app --admin &lt;ADMIN&gt; --password &lt;PASS&gt;</p>
-                <p id="admin-nodes-status" style="font-size:11px; color:var(--muted); margin-top:4px;">Checking active pendrive agents...</p>
-              </div>
-              <div style="display:flex; gap:6px; align-items:center;">
-                <a href="/api/devices/download-node-script" class="btn btn-sm btn-purple" download style="padding:4px 10px; font-size:11px;">⬇️ Agent</a>
-                <button class="btn btn-sm" style="padding:4px 10px; font-size:11px;"
-                  onclick="copyToClipboard(document.getElementById('admin-node-cmd').innerText)">Copy Cmd</button>
-              </div>
-            </div>
+            <button class="btn btn-sm btn-purple" id="btn-copy-hub"
+              onclick="copyToClipboard(document.getElementById('share-hub-url').innerText)">Copy link</button>
           </div>
         </div>
 
@@ -2694,7 +3270,10 @@
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
               <label style="margin-bottom:0;">Storage Path (USB Drive)</label>
               <button class="btn btn-sm btn-purple" type="button" onclick="refreshUSBDrives()"
-                style="padding: 3px 8px; font-size: 11px;">🔄 Scan USBs</button>
+                style="padding: 4px 10px; font-size: 11px; display:inline-flex; align-items:center; gap:5px;">
+                <svg class="svg-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+                Scan USBs
+              </button>
             </div>
             <div style="display:flex;gap:8px;margin-bottom:6px;">
               <select id="cc-usb-select" onchange="onUSBSelectChange()" style="flex: 1;">
@@ -2738,7 +3317,10 @@
     style="display:flex;align-items:center;justify-content:center;min-height:100vh;padding:1.25rem;">
     <div class="card auth-shell">
       <div class="auth-side">
-        <div class="auth-kicker">👤 User access</div>
+        <div class="auth-kicker">
+          <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          User access
+        </div>
         <div class="auth-title">Connect and upload anywhere.</div>
         <div class="auth-copy">Sign in, search your cloud, and move files from your phone or laptop into your own
           private storage.</div>
@@ -2785,7 +3367,10 @@
     style="display:flex;align-items:center;justify-content:center;min-height:100vh;padding:1.25rem;">
     <div class="card auth-shell">
       <div class="auth-side">
-        <div class="auth-kicker">✨ New account</div>
+        <div class="auth-kicker">
+          <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+          New account
+        </div>
         <div class="auth-title">Join your private cloud.</div>
         <div class="auth-copy">Create a username, connect to a cloud, and start uploading from your phone or laptop in
           seconds.</div>
@@ -2829,13 +3414,15 @@
   <div id="pg-user" class="hidden page-shell" style="min-height:100vh;display:flex;flex-direction:column;">
     <div class="topbar">
       <div style="display:flex;align-items:center;gap:10px;">
-        <div class="brand-mark">☁️</div>
+        <div class="brand-mark">
+          <svg class="svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+        </div>
         <span id="u-cloud-name" class="brand-name">No cloud connected</span>
       </div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end;">
         <span id="u-username-label" class="username-label"></span>
         <button class="btn btn-sm theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle theme" title="Toggle theme">
-          <span class="theme-icon-label">🌙</span>
+          <span class="theme-icon-label"></span>
         </button>
         <button id="u-switch-btn" class="btn btn-sm btn-purple" onclick="disconnectCloud()">Switch vault/cloud</button>
         <button class="btn btn-sm" onclick="api('/api/user/logout','POST').then(()=>goto('pg-landing'))">Sign out</button>
@@ -2852,11 +3439,11 @@
 
       <!-- Offline Banner -->
       <div id="u-offline-banner" class="err hidden"
-        style="margin-bottom:1rem; padding: 16px; display: flex; align-items: center; gap: 14px; border-radius: 20px; font-weight: 600;">
-        <span style="font-size: 26px;">⚠️</span>
+        style="margin-bottom:1rem; padding: 16px; display: flex; align-items: center; gap: 14px; border-radius: 12px; font-weight: 600;">
+        <svg class="svg-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
         <div>
-          <div style="font-size: 14px; font-weight: 800; color: #ffd5d9;">Cloud Storage Offline</div>
-          <div style="font-size: 12px; font-weight: 400; opacity: 0.85; margin-top: 3px; color: #ffd5d9;">The admin's
+          <div style="font-size: 14px; font-weight: 700;">Cloud Storage Offline</div>
+          <div style="font-size: 12px; font-weight: 400; opacity: 0.85; margin-top: 3px;">The admin's
             USB drive is not connected to the host computer. File uploads, downloads, and previews are disabled.</div>
         </div>
       </div>
@@ -2890,12 +3477,25 @@
 
       <!-- Files & Storage Node Navigation -->
       <div id="u-files-section" class="hidden">
-        <!-- Main Workspace Tabs -->
-        <div class="tab-bar" style="margin-bottom:1rem; display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="tab active" id="navtab-myfiles" onclick="setNavTab('myfiles')">📁 My Files</button>
-          <button class="tab" id="navtab-shared" onclick="setNavTab('shared')">🤝 Shared With Me</button>
-          <button class="tab" id="navtab-devices" onclick="setNavTab('devices')">💻 Storage Devices</button>
-          <button class="tab" id="navtab-recent" onclick="setNavTab('recent')">🕒 Recent Files</button>
+        <!-- Main Workspace Tabs (Liquid Glass) -->
+        <div class="tab-bar tab-bar-inline liquid-nav">
+          <div class="liquid-pill"></div>
+          <button class="tab active" id="navtab-myfiles" onclick="setNavTab('myfiles')">
+            <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+            My Files
+          </button>
+          <button class="tab" id="navtab-shared" onclick="setNavTab('shared')">
+            <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            Shared With Me
+          </button>
+          <button class="tab" id="navtab-devices" onclick="setNavTab('devices')">
+            <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            Storage Devices
+          </button>
+          <button class="tab" id="navtab-recent" onclick="setNavTab('recent')">
+            <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Recent Files
+          </button>
         </div>
 
         <!-- Section: My Files -->
@@ -2924,16 +3524,18 @@
 
           <!-- Upload -->
           <div id="u-drop" class="upload-picker"
-            style="margin-bottom:1rem;cursor:pointer;transition:border-color .2s ease, box-shadow .2s ease, transform .2s ease;"
+            style="margin-bottom:1rem;cursor:pointer;"
             onclick="openUploadPicker(event)"
-            ondragover="event.preventDefault();this.style.borderColor='#B497CF';this.style.boxShadow='0 0 0 4px rgba(46,232,214,.12)'"
-            ondragleave="this.style.borderColor='rgba(40,215,197,.30)';this.style.boxShadow=''"
+            ondragover="event.preventDefault();this.style.borderColor='var(--text)'"
+            ondragleave="this.style.borderColor='var(--line)'"
             ondrop="handleDrop(event)">
             <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:220px;">
-              <div style="width:48px;height:48px;border-radius:16px;background:linear-gradient(135deg,#28d7c5,#78a6ff);display:flex;align-items:center;justify-content:center;font-size:22px;flex:0 0 auto;">📤</div>
+              <div class="file-thumb">
+                <svg class="svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </div>
               <div>
-                <div class="surface-heading">Upload File to Personal Cloud Node</div>
-                <p class="text-muted">Tap Select files or drag & drop. Actual files remain physically on your storage node device.</p>
+                <div class="surface-heading">Upload files</div>
+                <p class="text-muted">Drag &amp; drop or choose files — stored directly on your active pendrive.</p>
               </div>
             </div>
             <div class="upload-actions">
@@ -2951,23 +3553,35 @@
             </div>
           </div>
 
-          <div id="download-progress" class="hidden upload-progress" style="margin-bottom:10px; background: rgba(0, 255, 204, 0.05); border-color: rgba(0, 255, 204, 0.2);">
+          <div id="download-progress" class="hidden upload-progress" style="margin-bottom:10px;">
             <div class="upload-progress-top">
-              <span id="download-progress-label" style="color: #00ffcc;">Preparing download</span>
-              <span id="download-progress-percent" style="color: #00ffcc;">0%</span>
+              <span id="download-progress-label">Preparing download</span>
+              <span id="download-progress-percent">0%</span>
             </div>
-            <div class="upload-track" style="background: rgba(255, 255, 255, 0.05);">
-              <div id="download-progress-bar" class="upload-bar" style="background: linear-gradient(90deg, #00ffcc, #7c9dff); box-shadow: 0 0 10px rgba(0, 255, 204, 0.4); width: 0%;"></div>
+            <div class="upload-track">
+              <div id="download-progress-bar" class="upload-bar" style="width: 0%;"></div>
             </div>
           </div>
 
           <!-- Filter -->
           <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
             <button class="tab active" id="uf-all" onclick="uFilter('all')">All</button>
-            <button class="tab" id="uf-image" onclick="uFilter('image')">🖼️ Photos</button>
-            <button class="tab" id="uf-video" onclick="uFilter('video')">🎬 Videos</button>
-            <button class="tab" id="uf-doc" onclick="uFilter('doc')">📄 Docs</button>
-            <button class="tab" id="uf-other" onclick="uFilter('other')">📁 Other</button>
+            <button class="tab" id="uf-image" onclick="uFilter('image')">
+              <svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+              Photos
+            </button>
+            <button class="tab" id="uf-video" onclick="uFilter('video')">
+              <svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
+              Videos
+            </button>
+            <button class="tab" id="uf-doc" onclick="uFilter('doc')">
+              <svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+              Docs
+            </button>
+            <button class="tab" id="uf-other" onclick="uFilter('other')">
+              <svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+              Other
+            </button>
           </div>
 
           <div id="u-filelist" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -2996,14 +3610,23 @@
                 <p class="text-muted" style="font-size:12px;">Your personal devices serve as your private cloud storage nodes.</p>
               </div>
               <div style="display:flex; gap:8px;">
-                <button class="btn btn-purple btn-sm" onclick="openRegisterDeviceModal()">➕ Register Device</button>
-                <a href="/api/devices/download-node-script" class="btn btn-green btn-sm" download>⬇️ Node Client (mycloud_node.py)</a>
+                <button class="btn btn-purple btn-sm" onclick="openRegisterDeviceModal()" style="display:inline-flex;align-items:center;gap:5px;">
+                  <svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Register Device
+                </button>
+                <a href="/api/devices/download-node-script" class="btn btn-green btn-sm" download style="display:inline-flex;align-items:center;gap:5px;">
+                  <svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Node Client (mycloud_node.py)
+                </a>
               </div>
             </div>
 
             <!-- Device Quick Guide -->
             <div class="glass-row" style="margin-bottom:14px;">
-              <div class="glass-highlight">💡 How to pair any computer or pendrive (Zero Tunneling)</div>
+              <div class="glass-highlight" style="display:flex;align-items:center;gap:6px;">
+                <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                How to pair any computer or pendrive (Zero Tunneling)
+              </div>
               <div class="glass-copy">Download <code>mycloud_node.py</code> and run on any laptop/PC: <br/><code id="user-node-cmd">python mycloud_node.py --server https://your-app.vercel.app --username &lt;YOUR_USERNAME&gt; --password &lt;YOUR_PASSWORD&gt; --dir ~/MyCloudStorage</code></div>
             </div>
 
@@ -3029,12 +3652,14 @@
   <div id="pg-profile" class="hidden page-shell" style="min-height:100vh;display:flex;flex-direction:column;">
     <div class="topbar">
       <div style="display:flex;align-items:center;gap:10px;">
-        <div class="brand-mark">☁️</div>
+        <div class="brand-mark">
+          <svg class="svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </div>
         <span class="brand-name">Profile</span>
       </div>
       <div style="display:flex;align-items:center;gap:10px;justify-content:flex-end;">
         <button class="btn btn-sm theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle theme" title="Toggle theme">
-          <span class="theme-icon-label">🌙</span>
+          <span class="theme-icon-label"></span>
         </button>
         <button class="btn btn-sm btn-purple" onclick="goto('pg-user')">Back to Vault</button>
       </div>
@@ -3043,8 +3668,8 @@
       <div class="screen-banner" style="align-items: center; margin-bottom: 2rem;">
         <div style="display: flex; align-items: center; gap: 20px;">
           <div
-            style="width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, #ffffff, #9b72cb); display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: bold; box-shadow: 0 8px 24px rgba(155, 114, 203, 0.3);">
-            👤
+            style="width: 56px; height: 56px; border-radius: 50%; background: var(--accent-2); border: 1px solid var(--line); color: var(--text); display: flex; align-items: center; justify-content: center;">
+            <svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           </div>
           <div>
             <div class="section-title" id="p-username" style="font-size: 24px; font-weight: 900;">...</div>
@@ -3115,12 +3740,14 @@
   <div id="pg-settings" class="hidden page-shell" style="min-height:100vh;display:flex;flex-direction:column;">
     <div class="topbar">
       <div style="display:flex;align-items:center;gap:10px;">
-        <div class="brand-mark">☁️</div>
+        <div class="brand-mark">
+          <svg class="svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </div>
         <span class="brand-name">Settings</span>
       </div>
       <div style="display:flex;align-items:center;gap:10px;justify-content:flex-end;">
         <button class="btn btn-sm theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle theme" title="Toggle theme">
-          <span class="theme-icon-label">🌙</span>
+          <span class="theme-icon-label"></span>
         </button>
         <button class="btn btn-sm btn-purple" onclick="goto('pg-user')">Back to Vault</button>
       </div>
@@ -3383,8 +4010,100 @@
     </div>
   </div>
 
+  <svg style="position: absolute; width: 0; height: 0; overflow: hidden;" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <filter id="glass-distortion-filter" color-interpolation-filters="sRGB" x="-30%" y="-30%" width="160%" height="160%">
+        <feImage id="glass-fe-image" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map" />
+        <feDisplacementMap in="SourceGraphic" in2="map" scale="-12" xChannelSelector="R" yChannelSelector="G" result="dispRed" />
+        <feColorMatrix in="dispRed" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="red" />
+        <feDisplacementMap in="SourceGraphic" in2="map" scale="-9" xChannelSelector="R" yChannelSelector="G" result="dispGreen" />
+        <feColorMatrix in="dispGreen" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="green" />
+        <feDisplacementMap in="SourceGraphic" in2="map" scale="-6" xChannelSelector="R" yChannelSelector="G" result="dispBlue" />
+        <feColorMatrix in="dispBlue" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="blue" />
+        <feBlend in="red" in2="green" mode="screen" result="rg" />
+        <feBlend in="rg" in2="blue" mode="screen" result="output" />
+      </filter>
+    </defs>
+  </svg>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
   <script>
+    const SVG_PATHS = {
+      cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
+      cloudOff: '<path d="M22.61 16.95A5 5 0 0 0 18 10h-1.26a8 8 0 0 0-7.05-6M5 5a8 8 0 0 0 4 15h9a5 5 0 0 0 1.7-.3"/><line x1="2" y1="2" x2="22" y2="22"/>',
+      folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+      image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+      video: '<path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+      doc: '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/>',
+      user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+      users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+      trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+      laptop: '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',
+      phone: '<rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>',
+      share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>',
+      check: '<polyline points="20 6 9 17 4 12"/>',
+      x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+      copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+      refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+      download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+      settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'
+    };
+
+    function svgIcon(name, size = 16) {
+      const p = SVG_PATHS[name] || SVG_PATHS.folder;
+      return `<svg class="svg-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+    }
+
+    function setupLiquidGlassFilter() {
+      const isWebkit = /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
+      const isFirefox = /Firefox/.test(navigator.userAgent);
+      if (isWebkit || isFirefox) return false;
+      const div = document.createElement('div');
+      div.style.backdropFilter = 'url(#glass-distortion-filter)';
+      if (div.style.backdropFilter === '') return false;
+      const w = 500, h = 100, edge = 3.5, r = 50;
+      const svgMap = `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="rg" x1="100%" y1="0%" x2="0%" y2="0%"><stop offset="0%" stop-color="#0000"/><stop offset="100%" stop-color="red"/></linearGradient><linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#0000"/><stop offset="100%" stop-color="lime"/></linearGradient></defs><rect x="0" y="0" width="${w}" height="${h}" fill="black"/><rect x="0" y="0" width="${w}" height="${h}" rx="${r}" fill="url(#rg)"/><rect x="0" y="0" width="${w}" height="${h}" rx="${r}" fill="url(#bg)" style="mix-blend-mode:screen"/><rect x="${edge}" y="${edge}" width="${w - edge * 2}" height="${h - edge * 2}" rx="${r}" fill="rgb(128,128,0)" style="filter:blur(7px)"/></svg>`;
+      const fe = document.getElementById('glass-fe-image');
+      if (fe) fe.setAttribute('href', `data:image/svg+xml,${encodeURIComponent(svgMap)}`);
+      return true;
+    }
+
+    function positionLiquidPill(bar, target) {
+      if (!bar || !target) return;
+      const pill = bar.querySelector('.liquid-pill');
+      if (!pill) return;
+      const rect = target.getBoundingClientRect();
+      const barRect = bar.getBoundingClientRect();
+      if (!rect.width || !barRect.width) return;
+      pill.style.width = `${rect.width}px`;
+      pill.style.height = `${rect.height}px`;
+      pill.style.transform = `translate3d(${rect.left - barRect.left}px, ${rect.top - barRect.top}px, 0)`;
+      pill.style.opacity = '1';
+    }
+
+    function refreshLiquidTabBars() {
+      document.querySelectorAll('.tab-bar.liquid-nav').forEach(bar => {
+        const active = bar.querySelector('.tab.active') || bar.querySelector('.tab');
+        if (active) positionLiquidPill(bar, active);
+      });
+    }
+
+    function initLiquidTabBars() {
+      const svgOk = setupLiquidGlassFilter();
+      document.querySelectorAll('.tab-bar.liquid-nav').forEach(bar => {
+        const pill = bar.querySelector('.liquid-pill');
+        if (pill && svgOk) pill.classList.add('liquid-pill--svg');
+        bar.querySelectorAll('.tab').forEach(tab => {
+          tab.addEventListener('mouseenter', () => positionLiquidPill(bar, tab));
+          tab.addEventListener('click', () => requestAnimationFrame(() => positionLiquidPill(bar, tab)));
+        });
+        bar.addEventListener('mouseleave', () => {
+          const active = bar.querySelector('.tab.active');
+          if (active) positionLiquidPill(bar, active);
+        });
+      });
+      window.addEventListener('resize', () => requestAnimationFrame(refreshLiquidTabBars));
+      requestAnimationFrame(refreshLiquidTabBars);
+    }
     class DotField {
       constructor(options) {
         this.canvas = document.getElementById(options.canvasId);
@@ -3590,24 +4309,7 @@
       }
     }
 
-    document.addEventListener("DOMContentLoaded", () => {
-      new DotField({
-        canvasId: 'dot-field-canvas',
-        glowId: 'dot-field-glow-circle',
-        dotRadius: 1.5,
-        dotSpacing: 14,
-        bulgeStrength: 67,
-        glowRadius: 160,
-        sparkle: false,
-        waveAmplitude: 0,
-        cursorRadius: 500,
-        cursorForce: 0.1,
-        bulgeOnly: true,
-        gradientFrom: '#A855F7',
-        gradientTo: '#B497CF',
-        glowColor: '#120F17'
-      });
-    });
+    /* DotField disabled for minimal UI */
 
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
     let allUserFiles = [];
@@ -3674,7 +4376,7 @@
       applyTheme(current === 'dark' ? 'light' : 'dark');
     }
 
-    applyTheme(localStorage.getItem('mycloud-theme') || 'dark');
+    applyTheme(localStorage.getItem('mycloud-theme') || 'light');
 
     function goto(id) {
       document.querySelectorAll('body > div:not(.aurora):not([id$="-modal"]):not(#app-dock)').forEach(d => d.classList.add('hidden'));
@@ -3694,6 +4396,7 @@
           dock.classList.add('hidden');
         }
       }
+      requestAnimationFrame(refreshLiquidTabBars);
     }
 
     async function api(url, method = 'GET', body = null) {
@@ -3703,8 +4406,9 @@
       return res.json();
     }
 
-    function emptyState(icon, title, sub) {
-      return `<div class="empty-state"><div class="empty-state-icon">${icon}</div><div class="empty-state-title">${title}</div><div class="empty-state-sub">${sub}</div></div>`;
+    function emptyState(iconName, title, sub) {
+      const iconHtml = iconName && iconName.startsWith('<') ? iconName : svgIcon(iconName || 'folder', 28);
+      return `<div class="empty-state"><div class="empty-state-icon">${iconHtml}</div><div class="empty-state-title">${title}</div><div class="empty-state-sub">${sub}</div></div>`;
     }
     function showErr(id, msg) { const e = document.getElementById(id); e.textContent = msg; e.classList.remove('hidden'); }
     function showOk(id, msg) { const e = document.getElementById(id); e.textContent = msg; e.classList.remove('hidden'); }
@@ -3800,7 +4504,7 @@
 
     function saveSetting(key, val) {
       localStorage.setItem('mycloud-setting-' + key, val);
-      showToast('⚙️', `Preference updated!`);
+      showToast('settings', `Preference updated!`);
     }
 
     async function syncDatabaseNow() {
@@ -3816,18 +4520,18 @@
       try {
         const res = await api('/api/server/sync', 'POST');
         if (res.success) {
-          statusMsg.style.color = '#00ffcc';
-          statusMsg.innerText = "✓ Sync successful! Data is up to date.";
-          showToast('🔄', 'Database sync complete!');
+          statusMsg.style.color = 'var(--green)';
+          statusMsg.innerText = "Sync successful! Data is up to date.";
+          showToast('refresh', 'Database sync complete!');
           if (typeof loadAdminClouds === 'function') loadAdminClouds();
           if (typeof loadUserFiles === 'function') loadUserFiles();
         } else {
-          statusMsg.style.color = '#ff6b7a';
-          statusMsg.innerText = "✗ Sync failed: " + res.message;
+          statusMsg.style.color = 'var(--red)';
+          statusMsg.innerText = "Sync failed: " + res.message;
         }
       } catch (err) {
-        statusMsg.style.color = '#ff6b7a';
-        statusMsg.innerText = "✗ Network error: unable to reach local server.";
+        statusMsg.style.color = 'var(--red)';
+        statusMsg.innerText = "Network error: unable to reach local server.";
       } finally {
         btn.disabled = false;
         btn.innerText = "Sync Now";
@@ -3847,7 +4551,8 @@
       }
       const t = document.createElement('div');
       t.className = 'toast';
-      t.innerHTML = `<span class="toast-icon">${icon}</span> <span>${title}</span>`;
+      const iconHtml = SVG_PATHS[icon] ? svgIcon(icon, 16) : icon;
+      t.innerHTML = `<span class="toast-icon">${iconHtml}</span> <span>${title}</span>`;
       container.appendChild(t);
       setTimeout(() => t.classList.add('show'), 10);
       setTimeout(() => {
@@ -3880,6 +4585,7 @@
       document.getElementById('u-cloud-name').textContent = cloudName;
       document.getElementById('u-search-section').classList.add('hidden');
       document.getElementById('u-files-section').classList.remove('hidden');
+      requestAnimationFrame(refreshLiquidTabBars);
     }
 
     function setDisconnectedWorkspace(message) {
@@ -4173,6 +4879,7 @@
       });
       document.getElementById('tc-' + t).classList.remove('hidden');
       document.getElementById('tab-' + t).classList.add('active');
+      requestAnimationFrame(refreshLiquidTabBars);
       if (t === 'clouds') { loadAdminClouds(); refreshUSBDrives(); updateServerSharingInfo(); }
       if (t === 'users') loadAdminUsers();
       if (t === 'files') loadAdminCloudSelect();
@@ -4192,20 +4899,20 @@
 
         if (hubEl) {
           hubEl.innerText = hubUrl;
-          hubEl.style.color = 'var(--accent)';
+          hubEl.style.color = 'var(--text)';
         }
         if (cmdEl) {
-          cmdEl.innerText = `python mycloud_node.py --server ${hubUrl} --admin <YOUR_ADMIN> --password <YOUR_PASSWORD>`;
+          cmdEl.innerText = `python3 mycloud_node.py --server ${hubUrl} --admin <YOUR_ADMIN> --password <YOUR_PASSWORD>`;
         }
         if (userCmdEl) {
-          userCmdEl.innerText = `python mycloud_node.py --server ${hubUrl} --username <YOUR_USERNAME> --password <YOUR_PASSWORD> --dir ~/MyCloudStorage`;
+          userCmdEl.innerText = `python3 mycloud_node.py --server ${hubUrl} --username <YOUR_USERNAME> --password <YOUR_PASSWORD> --dir ~/MyCloudStorage`;
         }
         if (nodesEl) {
           const onlineNodes = Array.isArray(nodes) ? nodes.filter(n => n.status === 'ONLINE') : [];
           if (onlineNodes.length > 0) {
-            nodesEl.innerHTML = `<span style="color:#22c55e;">🟢 ${onlineNodes.length} active pendrive agent(s): ${onlineNodes.map(n => n.node_name).join(', ')}</span>`;
+            nodesEl.innerHTML = `<span style="color:#22c55e;">● ${onlineNodes.length} active (${onlineNodes.map(n => n.node_name).join(', ')})</span>`;
           } else {
-            nodesEl.innerHTML = `<span style="color:var(--muted);">⚪ No remote agent active right now — run the Desktop App or mycloud_node.py with your pendrive plugged in.</span>`;
+            nodesEl.innerHTML = `<span>○ No pendrive connected</span>`;
           }
         }
       } catch (err) {
@@ -4216,7 +4923,7 @@
     function copyToClipboard(text) {
       if (text && !text.includes("Detecting")) {
         navigator.clipboard.writeText(text).then(() => {
-          showToast('📋', 'Copied to clipboard!');
+          showToast('copy', 'Copied to clipboard!');
         }).catch(err => {
           console.error("Failed to copy text: ", err);
         });
@@ -4244,20 +4951,20 @@
     async function loadAdminClouds() {
       const clouds = await api('/api/admin/clouds');
       const el = document.getElementById('cloud-list');
-      if (!clouds.length) { el.innerHTML = emptyState('☁️', 'No clouds yet', 'Create your first cloud using the form above.'); return; }
+      if (!clouds.length) { el.innerHTML = emptyState('cloud', 'No clouds yet', 'Create your first cloud using the form above.'); return; }
       el.innerHTML = clouds.map((c, i) => `
-    <div class="card stagger-item" style="margin-bottom:8px;animation-delay:${Math.min(i * 0.05, 0.3)}s; opacity: ${c.is_online ? 1 : 0.7}; border-color: ${c.is_online ? 'rgba(255,255,255,.10)' : 'rgba(255,107,122,.26)'}">
+    <div class="card stagger-item" style="margin-bottom:8px;animation-delay:${Math.min(i * 0.05, 0.3)}s; opacity: ${c.is_online ? 1 : 0.75}; border-color: ${c.is_online ? 'var(--line)' : 'color-mix(in oklab, var(--danger) 40%, transparent)'}">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
         <div style="display:flex;align-items:center;gap:10px;">
-          <span style="font-size:22px;">${c.is_online ? '☁️' : '🔌'}</span>
+          <div class="file-thumb">${svgIcon(c.is_online ? 'cloud' : 'cloudOff', 18)}</div>
           <div>
             <p style="font-weight:600;font-size:14px; color: ${c.is_online ? 'var(--text)' : 'var(--danger)'};">${c.name}</p>
-            <p class="meta-line">📂 ${c.storage_path} &nbsp;·&nbsp; ${c.file_count} files &nbsp;·&nbsp; ${fmtSize(c.total_size)} &nbsp;·&nbsp; Limit: ${c.limit_gb}GB</p>
+            <p class="meta-line" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">${svgIcon('folder', 12)} ${c.storage_path} &nbsp;·&nbsp; ${c.file_count} files &nbsp;·&nbsp; ${fmtSize(c.total_size)} &nbsp;·&nbsp; Limit: ${c.limit_gb}GB</p>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
-          ${c.is_online ? '<span class="badge badge-green">Online</span>' : '<span class="badge badge-red" style="background: rgba(255,107,122,.12); color: #ff6b7a; border: 1px solid rgba(255,107,122,.26);">Offline (USB Disconnected)</span>'}
-          <button class="btn btn-red btn-sm" onclick="deleteCloud('${c.name}')">🗑️ Delete</button>
+          ${c.is_online ? '<span class="badge badge-green"><span class="status-dot online"></span>Online</span>' : '<span class="badge" style="background: color-mix(in oklab, var(--danger) 12%, transparent); color: var(--danger); border: 1px solid color-mix(in oklab, var(--danger) 30%, transparent);"><span class="status-dot offline"></span>Offline (USB Disconnected)</span>'}
+          <button class="btn btn-red btn-sm" onclick="deleteCloud('${c.name}')" style="display:inline-flex;align-items:center;gap:5px;">${svgIcon('trash', 13)} Delete</button>
         </div>
       </div>
     </div>`).join('');
@@ -4272,18 +4979,18 @@
     async function loadAdminUsers() {
       const users = await api('/api/admin/users');
       const el = document.getElementById('users-list');
-      if (!users.length) { el.innerHTML = emptyState('👥', 'No users yet', 'Registered users will appear here once they sign up.'); return; }
+      if (!users.length) { el.innerHTML = emptyState('users', 'No users yet', 'Registered users will appear here once they sign up.'); return; }
       el.innerHTML = users.map((u, i) => `
     <div class="card stagger-item" style="margin-bottom:8px;animation-delay:${Math.min(i * 0.05, 0.3)}s;">
       <div style="display:flex;align-items:center;justify-content:space-between;">
         <div style="display:flex;align-items:center;gap:10px;">
-          <span style="font-size:20px;">👤</span>
+          <div class="file-thumb">${svgIcon('user', 17)}</div>
           <div>
             <p style="font-weight:600;font-size:14px;">${u.username}</p>
             <p class="meta-line">Cloud: ${u.connected_cloud || 'None'} &nbsp;·&nbsp; Joined: ${u.joined_at}</p>
           </div>
         </div>
-        <button class="btn btn-red btn-sm" onclick="deleteUser('${u.username}')">🗑️</button>
+        <button class="btn btn-red btn-sm" onclick="deleteUser('${u.username}')" aria-label="Delete user">${svgIcon('trash', 13)}</button>
       </div>
     </div>`).join('');
     }
@@ -4306,16 +5013,16 @@
       const el = document.getElementById('admin-files');
       if (!cloud) { el.innerHTML = ''; return; }
       const files = await api('/api/admin/files?cloud=' + encodeURIComponent(cloud));
-      if (!files.length) { el.innerHTML = emptyState('📁', 'No files in this cloud', 'Files uploaded by users will show up here.'); return; }
+      if (!files.length) { el.innerHTML = emptyState('folder', 'No files in this cloud', 'Files uploaded by users will show up here.'); return; }
       el.innerHTML = files.map((f, i) => `
     <div class="card stagger-item" style="margin-bottom:8px;animation-delay:${Math.min(i * 0.05, 0.3)}s;">
       <div style="display:flex;align-items:center;gap:10px;">
-        <span style="font-size:20px;">${fileEmoji(f.file_type)}</span>
+        <div class="file-thumb">${fileEmoji(f.file_type)}</div>
         <div style="flex:1;min-width:0;">
           <p style="font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${f.original_name}</p>
           <p class="meta-line">${fmtSize(f.size)} &nbsp;·&nbsp; by ${f.uploaded_by} &nbsp;·&nbsp; ${f.uploaded_at}</p>
         </div>
-        <button class="btn btn-red btn-sm" onclick="adminDelFile(${f.id})">🗑️</button>
+        <button class="btn btn-red btn-sm" onclick="adminDelFile(${f.id})" aria-label="Delete file">${svgIcon('trash', 13)}</button>
       </div>
     </div>`).join('');
     }
@@ -4374,11 +5081,11 @@
       if (!clouds.length) { el.innerHTML = '<p class="meta-line-lg">No clouds found.</p>'; return; }
       el.innerHTML = clouds.map((c, i) => `
     <div class="search-result stagger-item" style="animation-delay:${Math.min(i * 0.05, 0.25)}s; opacity: ${c.is_online ? 1 : 0.75};">
-      <div style="display:flex;align-items:center;gap:8px;">
-        <span style="font-size:18px;">${c.is_online ? '☁️' : '🔌'}</span>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="file-thumb">${svgIcon(c.is_online ? 'cloud' : 'cloudOff', 17)}</div>
         <div>
           <p style="font-size:13px;font-weight:600; color: ${c.is_online ? 'var(--text)' : 'var(--danger)'};">${c.name}</p>
-          <p class="meta-line">${c.file_count} files &nbsp;·&nbsp; ${c.limit_gb}GB limit &nbsp;·&nbsp; ${c.is_online ? '<span style="color:#22c55e;">🟢 Online</span>' : '<span style="color:#ff6b7a;">🔴 Offline</span>'}</p>
+          <p class="meta-line">${c.file_count} files &nbsp;·&nbsp; ${c.limit_gb}GB limit &nbsp;·&nbsp; ${c.is_online ? '<span><span class="status-dot online"></span>Online</span>' : '<span style="color:var(--danger);"><span class="status-dot offline"></span>Offline</span>'}</p>
         </div>
       </div>
       ${c.is_online ? `<button class="btn btn-green btn-sm" onclick="selectCloud('${c.name.replace(/'/g, "\\'")}')">Connect</button>` : `<button class="btn btn-red btn-sm" disabled style="opacity: 0.5;">Offline</button>`}
@@ -4566,13 +5273,13 @@
       }
       const el = currentNavTab === 'recent' ? document.getElementById('recent-file-list') : document.getElementById('u-filelist');
       if (!el) return;
-      if (!files.length) { el.innerHTML = emptyState('📂', 'Your vault is empty', 'Upload photos, videos, or documents to get started.'); return; }
+      if (!files.length) { el.innerHTML = emptyState('folder', 'Your vault is empty', 'Upload photos, videos, or documents to get started.'); return; }
       
       el.innerHTML = files.map((f, i) => {
         const isOnline = f.device_status === 'ONLINE';
         const statusBadge = isOnline 
-          ? `<span class="badge" style="background:rgba(34,197,94,0.15); color:#86efac; border:1px solid rgba(34,197,94,0.3);">🟢 ${f.device_name || 'Storage Node'} (ONLINE)</span>`
-          : `<span class="badge" style="background:rgba(239,68,68,0.15); color:#fca5a5; border:1px solid rgba(239,68,68,0.3);">🔴 ${f.device_name || 'Storage Node'} (OFFLINE)</span>`;
+          ? `<span class="badge badge-green"><span class="status-dot online"></span>${f.device_name || 'Storage Node'} (ONLINE)</span>`
+          : `<span class="badge" style="background:color-mix(in oklab, var(--danger) 12%, transparent); color:var(--danger); border:1px solid color-mix(in oklab, var(--danger) 30%, transparent);"><span class="status-dot offline"></span>${f.device_name || 'Storage Node'} (OFFLINE)</span>`;
 
         return `
       <div class="card file-card stagger-item ${!isOnline ? 'offline-card' : ''}" style="margin-bottom:6px;animation-delay:${Math.min(i * 0.04, 0.28)}s; opacity: ${!isOnline ? 0.75 : 1};">
@@ -4618,10 +5325,11 @@
       } else if (tab === 'devices') {
         const userCmdEl = document.getElementById('user-node-cmd');
         if (userCmdEl) {
-          userCmdEl.innerText = `python mycloud_node.py --server ${window.location.origin} --username <YOUR_USERNAME> --password <YOUR_PASSWORD> --dir ~/MyCloudStorage`;
+          userCmdEl.innerText = `python3 mycloud_node.py --server ${window.location.origin} --username <YOUR_USERNAME> --password <YOUR_PASSWORD> --dir ~/MyCloudStorage`;
         }
         loadUserDevices();
       }
+      requestAnimationFrame(refreshLiquidTabBars);
     }
 
     async function loadUserDevices() {
@@ -4639,23 +5347,21 @@
       const el = document.getElementById('device-list');
       if (!el) return;
       if (!userDevicesList.length) {
-        el.innerHTML = emptyState('💻', 'No storage devices registered', 'Register a device or run the storage node script to turn your computer into a personal cloud node.');
+        el.innerHTML = emptyState('laptop', 'No storage devices registered', 'Register a device or run the storage node script to turn your computer into a personal cloud node.');
         return;
       }
       el.innerHTML = userDevicesList.map((d, i) => {
         const isOnline = d.status === 'ONLINE';
         const statusBadge = isOnline 
-          ? '<span class="badge" style="background:rgba(34,197,94,0.15); color:#86efac; border:1px solid rgba(34,197,94,0.3);">🟢 ONLINE</span>' 
-          : '<span class="badge" style="background:rgba(239,68,68,0.15); color:#fca5a5; border:1px solid rgba(239,68,68,0.3);">🔴 OFFLINE</span>';
-        const deviceIcon = d.device_type === 'MacBook' ? '💻' : d.device_type === 'Android' ? '📱' : '🖥️';
+          ? '<span class="badge badge-green"><span class="status-dot online"></span>ONLINE</span>' 
+          : '<span class="badge" style="background:color-mix(in oklab, var(--danger) 12%, transparent); color:var(--danger); border:1px solid color-mix(in oklab, var(--danger) 30%, transparent);"><span class="status-dot offline"></span>OFFLINE</span>';
+        const deviceIcon = svgIcon(d.device_type === 'Android' ? 'phone' : 'laptop', 20);
 
         return `
           <div class="card stagger-item" style="margin-bottom:12px; animation-delay:${i * 0.05}s;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
               <div style="display:flex; align-items:center; gap:14px;">
-                <div style="width:48px; height:48px; border-radius:16px; background:linear-gradient(135deg,#7c3aed,#c084fc); display:flex; align-items:center; justify-content:center; font-size:24px; box-shadow:0 8px 20px rgba(124,58,237,0.25);">
-                  ${deviceIcon}
-                </div>
+                <div class="file-thumb">${deviceIcon}</div>
                 <div>
                   <div style="display:flex; align-items:center; gap:8px;">
                     <h4 style="font-size:16px; font-weight:800; color:var(--text);">${d.device_name}</h4>
@@ -4705,7 +5411,7 @@
       const type = document.getElementById('reg-dev-type').value;
       const path = document.getElementById('reg-dev-path').value.trim();
       if (!name || !path) {
-        showToast('❌', 'Please fill in device name and storage path');
+        showToast('x', 'Please fill in device name and storage path');
         return;
       }
       try {
@@ -4715,14 +5421,14 @@
           storage_root: path
         });
         if (res.success) {
-          showToast('💻', 'Storage device node registered!');
+          showToast('laptop', 'Storage device node registered!');
           closeRegisterDeviceModal();
           loadUserDevices();
         } else {
-          showToast('❌', res.error || 'Failed to register device');
+          showToast('x', res.error || 'Failed to register device');
         }
       } catch (err) {
-        showToast('❌', 'Error registering device node');
+        showToast('x', 'Error registering device node');
       }
     }
 
@@ -4741,14 +5447,14 @@
       const el = document.getElementById('shared-file-list');
       if (!el) return;
       if (!sharedWithMeList.length) {
-        el.innerHTML = emptyState('🤝', 'No files shared with you yet', 'When another user shares a file with you, it will appear here.');
+        el.innerHTML = emptyState('share', 'No files shared with you yet', 'When another user shares a file with you, it will appear here.');
         return;
       }
       el.innerHTML = sharedWithMeList.map((f, i) => {
         const isOnline = f.device_status === 'ONLINE';
         const statusBadge = isOnline 
-          ? '<span class="badge" style="background:rgba(34,197,94,0.15); color:#86efac; border:1px solid rgba(34,197,94,0.3);">🟢 Node Online</span>'
-          : '<span class="badge" style="background:rgba(239,68,68,0.15); color:#fca5a5; border:1px solid rgba(239,68,68,0.3);">🔴 Node Offline</span>';
+          ? '<span class="badge badge-green"><span class="status-dot online"></span>Node Online</span>'
+          : '<span class="badge" style="background:color-mix(in oklab, var(--danger) 12%, transparent); color:var(--danger); border:1px solid color-mix(in oklab, var(--danger) 30%, transparent);"><span class="status-dot offline"></span>Node Offline</span>';
         
         return `
           <div class="card file-card stagger-item ${!isOnline ? 'offline-card' : ''}" style="margin-bottom:8px;">
@@ -4794,7 +5500,7 @@
       const targetUser = document.getElementById('share-target-user').value.trim();
       const permission = document.getElementById('share-permission').value;
       if (!targetUser || !activeShareFileId) {
-        showToast('❌', 'Please enter target username');
+        showToast('x', 'Please enter target username');
         return;
       }
       try {
@@ -4804,13 +5510,13 @@
           permission: permission
         });
         if (res.success) {
-          showToast('🤝', res.message || 'File shared successfully!');
+          showToast('share', res.message || 'File shared successfully!');
           closeShareModal();
         } else {
-          showToast('❌', res.error || 'Sharing failed');
+          showToast('x', res.error || 'Sharing failed');
         }
       } catch (err) {
-        showToast('❌', 'Error sharing file');
+        showToast('x', 'Error sharing file');
       }
     }
 
@@ -4899,7 +5605,7 @@
         if (initRes.mode === 'direct' && window.pywebview && window.pywebview.api && typeof window.pywebview.api.save_file === 'function') {
           const res = await window.pywebview.api.save_file(id);
           if (res && res.success) {
-            showToast('💾', 'File saved successfully!');
+            showToast('download', 'File saved successfully!');
             showDownloadProgress(100, 'Saved successfully!');
           } else if (res && res.message && res.message !== "Save cancelled") {
             throw new Error(res.message);
@@ -4973,7 +5679,7 @@
         triggerBrowserDownload(blob, originalName);
         showDownloadProgress(100, 'Saved successfully!');
       } catch (err) {
-        showToast('❌', 'Download failed');
+        showToast('x', 'Download failed');
         showDownloadProgress(0, 'Download failed: ' + err.message);
         setTimeout(() => progressPanel.classList.add('hidden'), 4000);
       }
@@ -4988,16 +5694,22 @@
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
-      showToast('💾', 'File saved successfully!');
+      showToast('download', 'File saved successfully!');
     }
 
-    function fileEmoji(t) { return t === 'image' ? '🖼️' : t === 'video' ? '🎬' : t === 'doc' ? '📄' : '📁'; }
+    function fileEmoji(t) {
+      if (t === 'image') return svgIcon('image', 18);
+      if (t === 'video') return svgIcon('video', 18);
+      if (t === 'doc') return svgIcon('doc', 18);
+      return svgIcon('folder', 18);
+    }
     function fmtSize(b) {
       if (!b) return '0 B';
       if (b < 1024) return b + ' B';
       if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
       return (b / 1048576).toFixed(2) + ' MB';
     }
+    initLiquidTabBars();
   </script>
 
 </body>

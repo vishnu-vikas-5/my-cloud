@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
   <title>MyCloud — Your Private Cloud Storage on a Pendrive</title>
   <meta name="description"
     content="Host your own secure, private cloud storage on your device. Pay once, use free forever. Powered by MyCloud." />
@@ -511,6 +512,255 @@
       color: var(--accent);
     }
 
+    /* ── MINIMAL COASTAL LINEN THEME (#B3C8CF, #BED7DC, #F1EEDC, #E5DDC5) ── */
+    :root {
+      color-scheme: light;
+      --bg: #F1EEDC;
+      --bg-2: #E5DDC5;
+      --surface: #FAF8F0;
+      --surface-border: #B3C8CF;
+      --text: #1A2B32;
+      --text-soft: #2D424A;
+      --muted: #4B616A;
+      --accent: #B3C8CF;
+      --accent-2: #BED7DC;
+      --accent-3: #E5DDC5;
+      --radius: 12px;
+      --gradient-primary: none;
+    }
+
+    body {
+      background:
+        radial-gradient(620px 320px at 78% -40px, rgba(190, 215, 220, 0.65), transparent 70%),
+        radial-gradient(520px 280px at 14% 40px, rgba(179, 200, 207, 0.38), transparent 70%),
+        var(--bg) !important;
+      color: var(--text) !important;
+    }
+
+    .aurora,
+    #pixel-blast-canvas {
+      display: none !important;
+    }
+
+    /* Liquid Glass Navbar */
+    nav.nav-container {
+      position: relative;
+      background: linear-gradient(
+        180deg,
+        rgba(179, 200, 207, 0.28) 0%,
+        rgba(229, 221, 197, 0.38) 100%
+      ) !important;
+      border: 1px solid rgba(255, 255, 255, 0.55) !important;
+      backdrop-filter: blur(22px) saturate(1.65) !important;
+      -webkit-backdrop-filter: blur(22px) saturate(1.65) !important;
+      box-shadow:
+        0 14px 36px rgba(26, 43, 50, 0.10),
+        0 2px 6px rgba(26, 43, 50, 0.05),
+        inset 0 1px 2px rgba(26, 43, 50, 0.06),
+        inset 0 -1px 1px rgba(255, 255, 255, 0.72) !important;
+      padding: 6px !important;
+      isolation: isolate;
+    }
+
+    nav.nav-container::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      padding: 1.2px;
+      border-radius: inherit;
+      pointer-events: none;
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.92) 0%,
+        rgba(179, 200, 207, 0.45) 35%,
+        rgba(255, 255, 255, 0.3) 65%,
+        rgba(255, 255, 255, 0.88) 100%
+      );
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      z-index: 4;
+    }
+
+    nav a {
+      position: relative;
+      z-index: 3;
+      color: #243840 !important;
+      transition: color 0.2s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+
+    nav a:not(.btn-signup):hover {
+      background: transparent !important;
+      color: #1A2B32 !important;
+      text-shadow: none !important;
+      transform: scale(1.04);
+    }
+
+    .glass-highlight {
+      display: flex !important;
+      position: absolute !important;
+      z-index: 1 !important;
+      border: none !important;
+      background: radial-gradient(
+        ellipse at 50% 45%,
+        rgba(255, 255, 255, 0.08) 42%,
+        rgba(255, 255, 255, 0.28) 82%,
+        rgba(190, 215, 220, 0.44) 100%
+      ) !important;
+      box-shadow:
+        0 8px 22px rgba(26, 43, 50, 0.14),
+        0 2px 5px rgba(26, 43, 50, 0.06),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.95),
+        inset 0 -2px 5px rgba(125, 160, 173, 0.34),
+        inset 2px 0 4px rgba(255, 255, 255, 0.52),
+        inset -2px 0 4px rgba(179, 200, 207, 0.28) !important;
+      backdrop-filter: blur(3px) brightness(1.07) saturate(1.55) contrast(1.04) !important;
+      -webkit-backdrop-filter: blur(3px) brightness(1.07) saturate(1.55) contrast(1.04) !important;
+      transition:
+        transform 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+        width 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.18s ease !important;
+    }
+
+    .glass-highlight::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      padding: 1.5px;
+      border-radius: inherit;
+      pointer-events: none;
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.98) 0%,
+        rgba(255, 255, 255, 0.35) 20%,
+        rgba(26, 43, 50, 0.14) 50%,
+        rgba(190, 215, 220, 0.58) 78%,
+        rgba(255, 255, 255, 0.96) 100%
+      );
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+    }
+
+    .glass-highlight--svg {
+      backdrop-filter: var(--glass-filter-id) brightness(1.06) saturate(1.45) contrast(1.04) !important;
+      -webkit-backdrop-filter: var(--glass-filter-id) brightness(1.06) saturate(1.45) contrast(1.04) !important;
+    }
+
+    .glass-highlight::after {
+      display: none !important;
+    }
+
+    .glass-reflection-top,
+    .glass-reflection-bottom {
+      display: none !important;
+    }
+
+    .logo-mark {
+      background: var(--accent-2) !important;
+      color: #1A2B32 !important;
+      border: 1px solid var(--surface-border);
+      box-shadow: none !important;
+      border-radius: 10px !important;
+    }
+
+    .logo-text {
+      background: none !important;
+      -webkit-background-clip: initial !important;
+      -webkit-text-fill-color: #1A2B32 !important;
+      color: #1A2B32 !important;
+    }
+
+    .btn-signup {
+      background: #1A2B32 !important;
+      color: #F1EEDC !important;
+    }
+
+    .btn-signup:hover {
+      background: #2D424A !important;
+      color: #F1EEDC !important;
+      box-shadow: none !important;
+    }
+
+    .badge {
+      background: var(--accent-2) !important;
+      border-color: var(--surface-border) !important;
+      color: #1A2B32 !important;
+    }
+
+    .badge-new {
+      background: #1A2B32 !important;
+      color: #F1EEDC !important;
+    }
+
+    .btn-primary {
+      background: #1A2B32 !important;
+      color: #F1EEDC !important;
+      border-radius: 10px !important;
+    }
+
+    .btn-primary:hover {
+      background: #2D424A !important;
+      box-shadow: none !important;
+      transform: none !important;
+    }
+
+    .btn-secondary {
+      background: var(--surface) !important;
+      color: #1A2B32 !important;
+      border: 1px solid var(--surface-border) !important;
+      border-radius: 10px !important;
+      backdrop-filter: none !important;
+    }
+
+    .btn-secondary:hover {
+      background: var(--accent-2) !important;
+      transform: none !important;
+    }
+
+    .help-section {
+      background: var(--bg-2) !important;
+      border-top: 1px solid var(--surface-border) !important;
+    }
+
+    .track-card {
+      background: var(--surface) !important;
+      border: 1px solid var(--surface-border) !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+    }
+
+    .track-card:hover {
+      transform: none !important;
+      border-color: #7D98A1 !important;
+      box-shadow: none !important;
+    }
+
+    .track-badge {
+      background: var(--accent-2) !important;
+      border-color: var(--surface-border) !important;
+      color: #1A2B32 !important;
+      box-shadow: none !important;
+    }
+
+    .track-card code {
+      background: var(--bg-2) !important;
+      color: #1A2B32 !important;
+      border: 1px solid var(--surface-border);
+    }
+
+    footer {
+      background: var(--bg) !important;
+      border-top: 1px solid var(--surface-border) !important;
+      color: var(--muted) !important;
+    }
+
+    .footer-links a:hover {
+      color: #1A2B32 !important;
+      text-decoration: underline;
+    }
+
     /* Responsive styling */
     @media (max-width: 768px) {
       .hero h1 {
@@ -550,7 +800,11 @@
       <!-- Header -->
       <header>
         <a href="#" class="logo-block">
-          <div class="logo-mark">☁️</div>
+          <div class="logo-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+            </svg>
+          </div>
           <div class="logo-text">MyCloud</div>
         </a>
         <nav class="nav-container">
@@ -682,7 +936,6 @@
 
         <feBlend in="red" in2="green" mode="screen" result="rg" />
         <feBlend in="rg" in2="blue" mode="screen" result="output" />
-        <feGaussianBlur id="glass-blur" in="output" stdDeviation="0.5" />
       </filter>
     </defs>
   </svg>
@@ -1016,13 +1269,13 @@
             </linearGradient>
             <linearGradient id="blue-grad-nav" x1="0%" y1="0%" x2="0%" y2="100%">
               <stop offset="0%" stop-color="#0000"/>
-              <stop offset="100%" stop-color="blue"/>
+              <stop offset="100%" stop-color="lime"/>
             </linearGradient>
           </defs>
           <rect x="0" y="0" width="${w}" height="${h}" fill="black"></rect>
           <rect x="0" y="0" width="${w}" height="${h}" rx="${borderRadius}" fill="url(#red-grad-nav)" />
-          <rect x="0" y="0" width="${w}" height="${h}" rx="${borderRadius}" fill="url(#blue-grad-nav)" style="mix-blend-mode: difference" />
-          <rect x="${edgeSize}" y="${edgeSize}" width="${w - edgeSize * 2}" height="${h - edgeSize * 2}" rx="${borderRadius}" fill="hsl(0 0% 50% / 0.93)" style="filter:blur(11px)" />
+          <rect x="0" y="0" width="${w}" height="${h}" rx="${borderRadius}" fill="url(#blue-grad-nav)" style="mix-blend-mode: screen" />
+          <rect x="${edgeSize}" y="${edgeSize}" width="${w - edgeSize * 2}" height="${h - edgeSize * 2}" rx="${borderRadius}" fill="rgb(128,128,0)" style="filter:blur(7px)" />
         </svg>
       `;
       return `data:image/svg+xml,${encodeURIComponent(svgContent)}`;
