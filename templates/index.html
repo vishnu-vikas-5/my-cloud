@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="dark light" />
   <title>MyCloud</title>
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}" />
@@ -3036,6 +3036,206 @@
       color: var(--text);
     }
 
+    /* ── MOBILE & RESPONSIVE WEB ADAPTION ── */
+    :root {
+      --target-size: 24px;
+    }
+
+    @media (pointer: coarse) {
+      :root {
+        --target-size: 42px;
+      }
+    }
+
+    html {
+      scroll-padding-top: max(1rem, env(safe-area-inset-top, 1rem));
+      scroll-padding-bottom: max(1rem, env(safe-area-inset-bottom, 1rem));
+    }
+
+    body {
+      min-height: 100dvh !important;
+      overflow-x: visible !important;
+      overflow-wrap: break-word;
+    }
+
+    :where(a, code, pre) {
+      overflow-wrap: anywhere;
+    }
+
+    img, video {
+      max-inline-size: 100%;
+    }
+
+    h1, h2, h3, .section-title, .hero-title {
+      text-wrap: balance;
+    }
+
+    :where(.btn, .tab, select, input:not([type="checkbox"], [type="radio"])) {
+      min-block-size: var(--target-size);
+    }
+
+    #pg-landing,
+    #pg-admin-login,
+    #pg-user-login,
+    #pg-user-register,
+    #pg-admin,
+    #pg-user,
+    #pg-profile,
+    #pg-settings {
+      min-height: 100dvh !important;
+    }
+
+    .auth-shell {
+      grid-template-columns: minmax(0, 1.05fr) minmax(min(100%, 280px), .95fr) !important;
+      width: min(980px, 100%) !important;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      max-width: 100%;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .modal-card,
+    .preview-shell {
+      max-block-size: 90dvh;
+      overflow-y: auto;
+      width: min(100%, 520px);
+    }
+
+    @media (pointer: coarse) {
+      .dock-outer {
+        display: none !important;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .dock-outer {
+        display: none !important;
+      }
+
+      .auth-shell {
+        grid-template-columns: 1fr !important;
+      }
+
+      .auth-side,
+      .auth-panel {
+        padding: 1.15rem !important;
+      }
+
+      .stats-grid {
+        grid-template-columns: 1fr !important;
+      }
+
+      .topbar {
+        height: auto !important;
+        min-height: 56px;
+        flex-wrap: wrap;
+        row-gap: 8px;
+        padding:
+          max(10px, env(safe-area-inset-top, 10px))
+          max(14px, env(safe-area-inset-right, 14px))
+          10px
+          max(14px, env(safe-area-inset-left, 14px)) !important;
+      }
+
+      .brand-name {
+        max-width: 48vw;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+
+    @media (max-width: 640px) {
+      #pg-landing {
+        padding:
+          max(4rem, calc(env(safe-area-inset-top, 0px) + 3.5rem))
+          max(14px, env(safe-area-inset-right, 14px))
+          max(1.5rem, env(safe-area-inset-bottom, 1.5rem))
+          max(14px, env(safe-area-inset-left, 14px)) !important;
+      }
+
+      .link-back-floating {
+        top: max(14px, env(safe-area-inset-top, 14px)) !important;
+        left: max(14px, env(safe-area-inset-left, 14px)) !important;
+        font-size: 14px !important;
+      }
+
+      .hero-shell {
+        padding: 1.5rem 1.1rem !important;
+      }
+
+      .hero-title {
+        font-size: clamp(1.65rem, 1.15rem + 3vw, 2.5rem) !important;
+      }
+
+      .screen-shell {
+        padding: 0.85rem !important;
+      }
+
+      .screen-banner {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 10px;
+      }
+
+      .responsive-2col,
+      #p-storage-legend {
+        grid-template-columns: 1fr !important;
+      }
+
+      .responsive-row {
+        flex-direction: column !important;
+      }
+
+      .responsive-row > button,
+      .responsive-row > input {
+        width: 100%;
+        min-width: 0;
+      }
+
+      .tab-bar.liquid-nav {
+        max-width: calc(100% - 1.5rem) !important;
+        padding: 4px !important;
+        gap: 3px;
+        justify-content: center;
+      }
+
+      .tab-bar.tab-bar-inline.liquid-nav {
+        max-width: 100% !important;
+        width: 100% !important;
+      }
+
+      .tab {
+        padding: 7px 10px !important;
+        font-size: 12.5px !important;
+        flex: 1 1 auto;
+        justify-content: center;
+      }
+
+      .file-row {
+        flex-wrap: wrap !important;
+        gap: 10px !important;
+      }
+
+      .file-grid {
+        grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)) !important;
+      }
+
+      .login-choices {
+        grid-template-columns: 1fr !important;
+      }
+
+      .modal-bg {
+        padding: 0.75rem !important;
+      }
+
+      .modal-card {
+        padding: 1.15rem !important;
+      }
+    }
+
     @media (forced-colors: active) {
       .card, .btn, input, select, .tab {
         border: 1px solid ButtonBorder !important;
@@ -3262,7 +3462,7 @@
           </div>
           <div id="cc-err" class="err hidden"></div>
           <div id="cc-ok" class="ok hidden"></div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+          <div class="responsive-2col" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
             <div><label>Cloud name</label><input id="cc-name" placeholder="e.g. Vishnu's Cloud" /></div>
             <div><label>Cloud password</label><input id="cc-pass" type="password" placeholder="Users need this" /></div>
           </div>
@@ -3461,14 +3661,14 @@
           <div class="glass-copy">Each login gets its own folder inside the cloud. You only see files uploaded from your
             own account, and other users cannot browse your vault.</div>
         </div>
-        <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <div class="responsive-row" style="display:flex;gap:8px;margin-bottom:10px;">
           <input id="u-search" placeholder="Type cloud name..." oninput="searchClouds()" />
           <button class="btn" onclick="searchClouds(true)">Search</button>
         </div>
         <div id="u-results"></div>
         <div id="u-connect-form" class="hidden divider-top">
           <p class="meta-line-lg" style="margin-bottom:8px;">Connecting to: <strong id="u-connecting-to"></strong></p>
-          <div style="display:flex;gap:8px;">
+          <div class="responsive-row" style="display:flex;gap:8px;">
             <input id="u-cpass" type="password" placeholder="Enter cloud password" />
             <button class="btn btn-green" onclick="connectCloud()">Connect</button>
           </div>
@@ -3785,7 +3985,7 @@
             <input id="s-sync-path" type="text" placeholder="/Users/username/MyCloudSync" style="width:100%;" onchange="saveSetting('sync-path', this.value)" />
           </div>
           
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap:12px;">
+          <div class="responsive-2col" style="display: grid; grid-template-columns: 1fr 1fr; gap:12px;">
             <div>
               <label style="display:block; font-size:12px; font-weight:700; color:var(--text-soft); margin-bottom:6px;">Sync Frequency</label>
               <select id="s-sync-freq" class="form-select" style="width:100%;" onchange="saveSetting('sync-freq', this.value)">
@@ -4094,6 +4294,7 @@
         if (pill && svgOk) pill.classList.add('liquid-pill--svg');
         bar.querySelectorAll('.tab').forEach(tab => {
           tab.addEventListener('mouseenter', () => positionLiquidPill(bar, tab));
+          tab.addEventListener('focus', () => positionLiquidPill(bar, tab));
           tab.addEventListener('click', () => requestAnimationFrame(() => positionLiquidPill(bar, tab)));
         });
         bar.addEventListener('mouseleave', () => {
@@ -4102,6 +4303,7 @@
         });
       });
       window.addEventListener('resize', () => requestAnimationFrame(refreshLiquidTabBars));
+      window.addEventListener('orientationchange', () => setTimeout(() => requestAnimationFrame(refreshLiquidTabBars), 120));
       requestAnimationFrame(refreshLiquidTabBars);
     }
     class DotField {

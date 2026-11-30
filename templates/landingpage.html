@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="light" />
   <title>MyCloud — Your Private Cloud Storage on a Pendrive</title>
   <meta name="description"
@@ -762,27 +762,156 @@
     }
 
     /* Responsive styling */
+    :root {
+      --target-size: 24px;
+    }
+
+    @media (pointer: coarse) {
+      :root {
+        --target-size: 44px;
+      }
+    }
+
+    html {
+      scroll-padding-top: max(1rem, env(safe-area-inset-top, 1rem));
+    }
+
+    body {
+      min-height: 100dvh !important;
+      overflow-x: visible !important;
+      overflow-wrap: break-word;
+    }
+
+    :where(a, code) {
+      overflow-wrap: anywhere;
+    }
+
+    :where(nav a, .btn, button) {
+      min-block-size: var(--target-size);
+    }
+
+    h1, h2, h3 {
+      text-wrap: balance;
+    }
+
+    p {
+      text-wrap: pretty;
+    }
+
+    .container {
+      padding-left: max(20px, env(safe-area-inset-left, 20px)) !important;
+      padding-right: max(20px, env(safe-area-inset-right, 20px)) !important;
+    }
+
+    .hero {
+      min-height: calc(100dvh - 150px) !important;
+      padding: clamp(24px, 5vw, 56px) 0 32px !important;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.1rem, 1.3rem + 4.4vw, 4.2rem) !important;
+      line-height: 1.08 !important;
+    }
+
+    .hero p {
+      font-size: clamp(0.95rem, 0.88rem + 0.45vw, 1.125rem) !important;
+    }
+
+    .hero-buttons {
+      flex-wrap: wrap;
+    }
+
+    nav.nav-container {
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 100%;
+    }
+
     @media (max-width: 768px) {
-      .hero h1 {
-        font-size: 48px;
-      }
-
-      .hero p {
-        font-size: 16px;
-      }
-
-      nav {
-        gap: 4px;
-        padding: 6px;
-      }
-      nav a {
-        padding: 6px 14px;
-        font-size: 14px;
-      }
-
       header {
         flex-direction: column;
-        gap: 24px;
+        gap: 16px;
+        padding: max(18px, env(safe-area-inset-top, 18px)) 0 18px !important;
+        margin-bottom: 12px !important;
+      }
+
+      nav.nav-container {
+        width: 100%;
+        gap: 4px;
+        padding: 5px !important;
+      }
+
+      nav a {
+        padding: 8px 12px !important;
+        font-size: 13.5px !important;
+      }
+
+      .hero {
+        min-height: auto !important;
+        padding: 28px 0 36px !important;
+      }
+
+      .hero-buttons {
+        width: 100%;
+        max-width: 360px;
+      }
+
+      .hero-buttons .btn {
+        flex: 1 1 140px;
+      }
+
+      .help-section {
+        padding: 56px 0 !important;
+      }
+
+      .help-section h2 {
+        font-size: clamp(1.5rem, 1.2rem + 2vw, 2.25rem) !important;
+      }
+
+      .timeline-racetrack {
+        grid-template-columns: 1fr !important;
+        gap: 18px !important;
+        padding: 12px 0 !important;
+      }
+
+      .racetrack-container {
+        margin-top: 28px !important;
+      }
+
+      .track-card {
+        padding: 20px !important;
+      }
+
+      footer {
+        padding: 24px max(20px, env(safe-area-inset-left, 20px)) max(24px, env(safe-area-inset-bottom, 24px)) !important;
+      }
+
+      footer .container > div {
+        flex-direction: column !important;
+        align-items: center !important;
+        text-align: center;
+        gap: 14px !important;
+      }
+
+      .footer-links {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 16px !important;
+      }
+    }
+
+    @media (max-width: 420px) {
+      nav.nav-container a {
+        padding: 7px 10px !important;
+        font-size: 13px !important;
+      }
+
+      .hero-buttons {
+        flex-direction: column;
+      }
+
+      .hero-buttons .btn {
+        width: 100%;
       }
     }
   </style>
