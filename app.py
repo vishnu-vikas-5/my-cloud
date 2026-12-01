@@ -1,6 +1,7 @@
 from flask import Flask, request, jsonify, session, send_file, render_template, Response
 from flask_cors import CORS
 import os
+import base64
 import hmac
 import hashlib
 import secrets
@@ -133,8 +134,57 @@ _secret_seed = os.getenv("SECRET_KEY") or get_database_url() or os.getenv("NEON_
 app.secret_key = os.getenv("SECRET_KEY") or hashlib.sha256(_secret_seed.encode('utf-8')).hexdigest()
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['PERMANENT_SESSION_LIFETIME'] = datetime.timedelta(days=365)
+app.config['SESSION_REFRESH_EACH_REQUEST'] = True
 if IS_CLOUD_HOST:
     app.config['SESSION_COOKIE_SECURE'] = True
+
+
+def _sign_web_session_token(admin_name=None, user_name=None):
+    if not admin_name and not user_name:
+        return ''
+    payload = json.dumps({
+        'admin': admin_name,
+        'user': user_name,
+        'exp': int(time.time()) + 365 * 86400
+    }, separators=(',', ':'), sort_keys=True).encode('utf-8')
+    b64 = base64.urlsafe_b64encode(payload).decode('ascii').rstrip('=')
+    sig = hmac.new(app.secret_key.encode('utf-8'), b64.encode('ascii'), hashlib.sha256).hexdigest()
+    return f"{b64}.{sig}"
+
+
+def _verify_web_session_token(token):
+    if not token or '.' not in token:
+        return None
+    try:
+        b64, sig = token.split('.', 1)
+        expected = hmac.new(app.secret_key.encode('utf-8'), b64.encode('ascii'), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(sig, expected):
+            return None
+        padded = b64 + '=' * (-len(b64) % 4)
+        data = json.loads(base64.urlsafe_b64decode(padded.encode('ascii')).decode('utf-8'))
+        if int(data.get('exp', 0)) < int(time.time()):
+            return None
+        return {
+            'admin': data.get('admin') or None,
+            'user': data.get('user') or None
+        }
+    except Exception:
+        return None
+
+
+@app.before_request
+def _keep_session_permanent():
+    hdr = request.headers.get('X-MyCloud-Session', '').strip()
+    if hdr:
+        tok = _verify_web_session_token(hdr)
+        if tok:
+            if tok.get('admin') and 'admin' not in session:
+                session['admin'] = tok['admin']
+            if tok.get('user') and 'user' not in session:
+                session['user'] = tok['user']
+    if 'admin' in session or 'user' in session:
+        session.permanent = True
 
 CORS(app, supports_credentials=True)
 
@@ -1043,6 +1093,44 @@ def setup_wizard():
 # ─────────────────────────────────────────
 # ADMIN ROUTES
 # ─────────────────────────────────────────
+@app.route('/api/auth/session', methods=['GET'])
+def auth_session_status():
+    admin_name = session.get('admin')
+    user_name = session.get('user')
+    valid_admin = None
+    valid_user = None
+    connected_cloud = None
+    try:
+        conn = get_db()
+        if admin_name:
+            row = conn.execute("SELECT username FROM admins WHERE username=?", (admin_name,)).fetchone()
+            if row:
+                valid_admin = row['username']
+                session.permanent = True
+            else:
+                session.pop('admin', None)
+        if user_name:
+            row = conn.execute("SELECT username, connected_cloud FROM users WHERE username=?", (user_name,)).fetchone()
+            if row:
+                valid_user = row['username']
+                connected_cloud = row['connected_cloud']
+                session.permanent = True
+            else:
+                session.pop('user', None)
+                session.pop('cloud', None)
+        conn.close()
+    except Exception:
+        valid_admin = admin_name
+        valid_user = user_name
+    return jsonify({
+        'authenticated': bool(valid_admin or valid_user),
+        'admin': valid_admin,
+        'user': valid_user,
+        'connected_cloud': connected_cloud,
+        'auth_token': _sign_web_session_token(valid_admin, valid_user),
+    })
+
+
 @app.route('/api/admin/login', methods=['POST'])
 def admin_login():
     data = request.json or {}
@@ -1053,8 +1141,13 @@ def admin_login():
     ).fetchone()
     conn.close()
     if admin:
+        session.permanent = True
         session['admin'] = admin['username']
-        return jsonify({'success': True, 'username': admin['username']})
+        return jsonify({
+            'success': True,
+            'username': admin['username'],
+            'auth_token': _sign_web_session_token(session.get('admin'), session.get('user'))
+        })
     return jsonify({'success': False, 'message': 'Wrong credentials'}), 401
 
 
@@ -1077,14 +1170,22 @@ def admin_register():
         conn.close()
         return jsonify({'success': False, 'message': 'Admin username already taken'}), 400
     conn.close()
+    session.permanent = True
     session['admin'] = username
-    return jsonify({'success': True, 'username': username})
+    return jsonify({
+        'success': True,
+        'username': username,
+        'auth_token': _sign_web_session_token(session.get('admin'), session.get('user'))
+    })
 
 
 @app.route('/api/admin/logout', methods=['POST'])
 def admin_logout():
     session.pop('admin', None)
-    return jsonify({'success': True})
+    return jsonify({
+        'success': True,
+        'auth_token': _sign_web_session_token(session.get('admin'), session.get('user'))
+    })
 
 
 @app.route('/api/admin/usb-drives', methods=['GET'])
@@ -1262,20 +1363,30 @@ def create_cloud():
     return jsonify({'success': True, 'message': f'Cloud "{name}" created at {full_path}'})
 
 
-@app.route('/api/admin/clouds/<name>', methods=['DELETE'])
+@app.route('/api/admin/clouds/<path:name>', methods=['DELETE'])
 def delete_cloud(name):
     if 'admin' not in session:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
     conn = get_db()
-    cloud = conn.execute("SELECT * FROM clouds WHERE name=? AND admin_owner=?", (name, session['admin'])).fetchone()
-    if not cloud:
+    try:
+        cloud = conn.execute("SELECT * FROM clouds WHERE name=? AND admin_owner=?", (name, session['admin'])).fetchone()
+        if not cloud:
+            conn.close()
+            return jsonify({'success': False, 'error': 'Cloud not found or unauthorized'}), 404
+        conn.execute("DELETE FROM shares WHERE file_id IN (SELECT id FROM files WHERE cloud_name=?)", (name,))
+        conn.execute("UPDATE users SET connected_cloud=NULL WHERE connected_cloud=?", (name,))
+        conn.execute("DELETE FROM files WHERE cloud_name=?", (name,))
+        conn.execute("DELETE FROM clouds WHERE name=?", (name,))
+        conn.commit()
         conn.close()
-        return jsonify({'error': 'Cloud not found or unauthorized'}), 404
-    conn.execute("DELETE FROM clouds WHERE name=?", (name,))
-    conn.execute("DELETE FROM files WHERE cloud_name=?", (name,))
-    conn.commit()
-    conn.close()
-    return jsonify({'success': True})
+        return jsonify({'success': True})
+    except Exception as e:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        conn.close()
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @app.route('/api/admin/users', methods=['GET'])
@@ -1291,21 +1402,35 @@ def get_users():
     return jsonify([dict(u) for u in users])
 
 
-@app.route('/api/admin/users/<username>', methods=['DELETE'])
+@app.route('/api/admin/users/<path:username>', methods=['DELETE'])
 def delete_user(username):
     if 'admin' not in session:
-        return jsonify({'error': 'Unauthorized'}), 401
+        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
     conn = get_db()
-    user = conn.execute("SELECT connected_cloud FROM users WHERE username=?", (username,)).fetchone()
-    if user and user['connected_cloud']:
-        cloud = conn.execute("SELECT admin_owner FROM clouds WHERE name=?", (user['connected_cloud'],)).fetchone()
-        if cloud and cloud['admin_owner'] != session['admin']:
+    try:
+        user = conn.execute("SELECT connected_cloud FROM users WHERE username=?", (username,)).fetchone()
+        if not user:
             conn.close()
-            return jsonify({'error': 'Unauthorized to delete user of another admin'}), 403
-    conn.execute("DELETE FROM users WHERE username=?", (username,))
-    conn.commit()
-    conn.close()
-    return jsonify({'success': True})
+            return jsonify({'success': False, 'error': 'User not found'}), 404
+        if user['connected_cloud']:
+            cloud = conn.execute("SELECT admin_owner FROM clouds WHERE name=?", (user['connected_cloud'],)).fetchone()
+            if cloud and cloud['admin_owner'] != session['admin']:
+                conn.close()
+                return jsonify({'success': False, 'error': 'Unauthorized to delete user of another admin'}), 403
+        conn.execute("DELETE FROM shares WHERE owner_username=? OR shared_with_username=?", (username, username))
+        conn.execute("DELETE FROM devices WHERE username=?", (username,))
+        conn.execute("DELETE FROM files WHERE uploaded_by=?", (username,))
+        conn.execute("DELETE FROM users WHERE username=?", (username,))
+        conn.commit()
+        conn.close()
+        return jsonify({'success': True})
+    except Exception as e:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        conn.close()
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @app.route('/api/admin/files', methods=['GET'])
@@ -1455,8 +1580,13 @@ def user_register():
         StorageNodeAbstraction.register(username, f"{username}'s Laptop", "MacBook" if sys.platform == "darwin" else "Desktop", default_storage)
 
     conn.close()
+    session.permanent = True
     session['user'] = username
-    return jsonify({'success': True, 'username': username})
+    return jsonify({
+        'success': True,
+        'username': username,
+        'auth_token': _sign_web_session_token(session.get('admin'), session.get('user'))
+    })
 
 
 @app.route('/api/user/login', methods=['POST'])
@@ -1471,6 +1601,7 @@ def user_login():
     ).fetchone()
 
     if user:
+        session.permanent = True
         session['user'] = username
         conn.execute("UPDATE users SET last_login=CURRENT_TIMESTAMP WHERE username=?", (username,))
         devs = conn.execute("SELECT * FROM devices WHERE username=?", (username,)).fetchall()
@@ -1485,7 +1616,8 @@ def user_login():
             'success': True,
             'username': username,
             'connected_cloud': user['connected_cloud'],
-            'devices': [dict(d) for d in devs]
+            'devices': [dict(d) for d in devs],
+            'auth_token': _sign_web_session_token(session.get('admin'), session.get('user'))
         })
     conn.close()
     return jsonify({'success': False, 'message': 'Wrong credentials'}), 401
@@ -1495,7 +1627,10 @@ def user_login():
 def user_logout():
     session.pop('user', None)
     session.pop('cloud', None)
-    return jsonify({'success': True})
+    return jsonify({
+        'success': True,
+        'auth_token': _sign_web_session_token(session.get('admin'), session.get('user'))
+    })
 
 
 @app.route('/api/user/profile', methods=['GET'])

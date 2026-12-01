@@ -3236,6 +3236,287 @@
       }
     }
 
+    /* ── PORTAL ENTRY PAGE (OPEN MINIMAL WORKSPACE) ── */
+    .portal-entry {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(640px 320px at 80% -40px, color-mix(in oklab, var(--accent-2) 55%, transparent), transparent 70%),
+        radial-gradient(500px 260px at 10% 10%, color-mix(in oklab, var(--accent) 32%, transparent), transparent 70%),
+        var(--bg);
+    }
+
+    .portal-header {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding:
+        max(18px, env(safe-area-inset-top, 18px))
+        max(20px, env(safe-area-inset-right, 20px))
+        12px
+        max(20px, env(safe-area-inset-left, 20px));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .portal-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+
+    .portal-nav-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: linear-gradient(
+        180deg,
+        rgba(179, 200, 207, 0.24) 0%,
+        rgba(229, 221, 197, 0.32) 100%
+      );
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 8px 24px rgba(26, 43, 50, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(18px) saturate(1.45);
+      -webkit-backdrop-filter: blur(18px) saturate(1.45);
+    }
+
+    .portal-nav-link {
+      text-decoration: none;
+      color: var(--text-soft);
+      font-size: 13.5px;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--target-size);
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .portal-nav-link:hover {
+      background: rgba(255, 255, 255, 0.45);
+      color: var(--text);
+    }
+
+    .portal-nav-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--text-soft);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .portal-nav-btn:hover {
+      background: rgba(255, 255, 255, 0.45);
+      color: var(--text);
+    }
+
+    .portal-main {
+      width: 100%;
+      max-width: 860px;
+      margin: auto;
+      padding:
+        clamp(1.25rem, 4vw, 3rem)
+        max(20px, env(safe-area-inset-left, 20px))
+        clamp(2rem, 5vw, 3.5rem);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .portal-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-soft);
+      margin-bottom: 1.15rem;
+    }
+
+    .portal-heading {
+      font-size: clamp(2rem, 1.35rem + 3.2vw, 3.25rem);
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.06;
+      color: var(--text);
+      margin-bottom: 0.75rem;
+      text-wrap: balance;
+    }
+
+    .portal-lead {
+      font-size: clamp(0.95rem, 0.9rem + 0.35vw, 1.08rem);
+      line-height: 1.6;
+      color: var(--muted);
+      max-width: 54ch;
+      margin-bottom: 2.25rem;
+      text-wrap: pretty;
+    }
+
+    .portal-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 2rem;
+    }
+
+    .portal-card {
+      appearance: none;
+      -webkit-appearance: none;
+      text-align: left;
+      font-family: inherit;
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      cursor: pointer;
+      color: var(--text);
+      box-shadow: 0 4px 18px rgba(26, 43, 50, 0.04);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .portal-card:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in oklab, var(--text) 35%, var(--line));
+      box-shadow: 0 14px 32px rgba(26, 43, 50, 0.09);
+    }
+
+    .portal-card:focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 3px;
+    }
+
+    .portal-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .portal-card-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--line);
+      color: var(--text);
+    }
+
+    .portal-card-icon--admin {
+      background: var(--accent-2);
+    }
+
+    .portal-card-icon--user {
+      background: var(--bg-2);
+    }
+
+    .portal-card-arrow {
+      color: var(--muted);
+      transition: transform 0.2s ease, color 0.2s ease;
+    }
+
+    .portal-card:hover .portal-card-arrow {
+      transform: translateX(3px);
+      color: var(--text);
+    }
+
+    .portal-card-body {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .portal-card-title {
+      font-size: 19px;
+      font-weight: 750;
+      letter-spacing: -0.015em;
+      color: var(--text);
+    }
+
+    .portal-card-copy {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .portal-card-foot {
+      padding-top: 12px;
+      border-top: 1px solid color-mix(in oklab, var(--line) 75%, transparent);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-soft);
+      width: 100%;
+    }
+
+    .portal-footer-note {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .portal-dl-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      min-block-size: var(--target-size);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .portal-dl-link:hover {
+      background: var(--accent-2);
+      border-color: var(--line);
+    }
+
+    @media (max-width: 640px) {
+      .portal-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .portal-card {
+        padding: 20px;
+      }
+    }
+
     @media (forced-colors: active) {
       .card, .btn, input, select, .tab {
         border: 1px solid ButtonBorder !important;
@@ -3270,56 +3551,82 @@
 
 
 
-  <div id="pg-landing" class="page-shell"
-    style="display:flex;align-items:center;justify-content:center;min-height:100vh;padding:1.25rem;position:relative;">
-    <a href="/" class="link-back-floating"
-      style="position: absolute; top: 24px; left: 24px; display: flex; align-items: center; gap: 8px; color: var(--text-soft); text-decoration: none; font-size: 15px; font-weight: 500; transition: color 0.2s; pointer-events: auto; z-index: 100;">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-        stroke-linecap="round" stroke-linejoin="round">
-        <line x1="19" y1="12" x2="5" y2="12" />
-        <polyline points="12 19 5 12 12 5" />
-      </svg>
-      Back to home
-    </a>
-    <div class="card hero-shell" style="max-width:680px; width:100%; padding:2.5rem; text-align:center;">
-      <div style="position:relative; z-index:1; display:flex; flex-direction:column; align-items:center;">
-        <div class="hero-kicker hero-animate" style="display:inline-flex;align-items:center;gap:8px;">
-          <svg class="svg-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
-          MyCloud Vault
-        </div>
-        <h1 class="hero-title hero-animate d1"
-          style="max-width:none; font-size:42px; margin:20px 0 12px; line-height:1.1; letter-spacing:-0.03em; text-align:center;">
-          <span class="gradient-text">Access Personal Cloud</span></h1>
-        <p class="hero-copy hero-animate d2"
-          style="max-width:540px; margin:0 auto 32px auto; font-size:15px; color:var(--text-soft); line-height:1.6; text-align:center;">
-          Select your workspace pathway below to manage storage folders, authorize users, or upload files from your
-          devices.</p>
-
-        <div class="login-choices hero-animate d3">
-          <div class="card choice-card" onclick="goto('pg-admin-login')">
-            <div class="choice-icon admin" style="margin:0 auto 12px auto;">
-              <svg class="svg-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            </div>
-            <p class="choice-title">Admin Portal</p>
-            <p class="choice-desc">Manage storage &amp; users</p>
-          </div>
-
-          <div class="card choice-card" onclick="goto('pg-user-login')">
-            <div class="choice-icon user" style="margin:0 auto 12px auto;">
-              <svg class="svg-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            </div>
-            <p class="choice-title">User Portal</p>
-            <p class="choice-desc">Upload &amp; access files</p>
-          </div>
-        </div>
-
-        <p class="hero-animate d4" style="font-size:13px; color:var(--muted);">
-          Want to host a cloud? <a href="/download"
-            style="color:var(--accent); text-decoration:underline; font-weight:600;">Download Desktop App</a>
-        </p>
+  <div id="pg-landing" class="page-shell portal-entry">
+    <header class="portal-header">
+      <a href="/" class="portal-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg class="svg-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+        </span>
+        <span class="portal-brand-text">MyCloud</span>
+      </a>
+      <div class="portal-nav-pill">
+        <a href="/" class="portal-nav-link">Home</a>
+        <a href="/download" class="portal-nav-link">Download</a>
+        <button class="portal-nav-btn theme-toggle-btn" type="button" onclick="toggleTheme()" aria-label="Toggle theme" title="Toggle theme">
+          <span class="theme-icon-label"></span>
+        </button>
       </div>
-    </div>
+    </header>
+
+    <main class="portal-main">
+      <div class="portal-eyebrow hero-animate">
+        <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+        <span>MyCloud Vault</span>
+      </div>
+
+      <h1 class="portal-heading hero-animate d1">Access Personal Cloud</h1>
+      <p class="portal-lead hero-animate d2">
+        Select your workspace below to manage pendrive storage, authorize users, or upload and access files across your devices.
+      </p>
+
+      <div class="portal-grid hero-animate d3">
+        <button type="button" class="portal-card portal-card--admin" onclick="goto('pg-admin-login')">
+          <div class="portal-card-top">
+            <span class="portal-card-icon portal-card-icon--admin" aria-hidden="true">
+              <svg class="svg-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </span>
+            <span class="portal-card-arrow" aria-hidden="true">
+              <svg class="svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </span>
+          </div>
+          <div class="portal-card-body">
+            <span class="portal-card-title">Admin Portal</span>
+            <span class="portal-card-copy">Create clouds, connect USB pendrives, review active nodes, and manage users.</span>
+          </div>
+          <span class="portal-card-foot">Manage storage &amp; users</span>
+        </button>
+
+        <button type="button" class="portal-card portal-card--user" onclick="goto('pg-user-login')">
+          <div class="portal-card-top">
+            <span class="portal-card-icon portal-card-icon--user" aria-hidden="true">
+              <svg class="svg-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </span>
+            <span class="portal-card-arrow" aria-hidden="true">
+              <svg class="svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </span>
+          </div>
+          <div class="portal-card-body">
+            <span class="portal-card-title">User Portal</span>
+            <span class="portal-card-copy">Sign in to connect to a cloud vault, upload files from mobile or desktop, and share links.</span>
+          </div>
+          <span class="portal-card-foot">Upload &amp; access files</span>
+        </button>
+      </div>
+
+      <div class="portal-footer-note hero-animate d4">
+        <span>Want to host your own pendrive cloud?</span>
+        <a href="/download" class="portal-dl-link">
+          <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download Desktop App
+        </a>
+      </div>
+    </main>
   </div>
+  <script>
+    if (localStorage.getItem('mycloud-auth-token') || localStorage.getItem('mycloud-active-role')) {
+      document.getElementById('pg-landing').classList.add('hidden');
+    }
+  </script>
 
   <!-- ADMIN LOGIN/REGISTER -->
   <div id="pg-admin-login" class="hidden"
@@ -3407,7 +3714,7 @@
         <button class="btn btn-sm theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle theme" title="Toggle theme">
           <span class="theme-icon-label"></span>
         </button>
-        <button class="btn btn-sm" onclick="api('/api/admin/logout','POST').then(()=>goto('pg-landing'))">Sign out</button>
+        <button class="btn btn-sm" onclick="adminLogout()">Sign out</button>
       </div>
     </div>
     <div class="tab-bar liquid-nav">
@@ -3625,7 +3932,7 @@
           <span class="theme-icon-label"></span>
         </button>
         <button id="u-switch-btn" class="btn btn-sm btn-purple" onclick="disconnectCloud()">Switch vault/cloud</button>
-        <button class="btn btn-sm" onclick="api('/api/user/logout','POST').then(()=>goto('pg-landing'))">Sign out</button>
+        <button class="btn btn-sm" onclick="userLogout()">Sign out</button>
       </div>
     </div>
     <div class="screen-shell" style="padding:1.25rem;flex:1;width:100%;">
@@ -3688,7 +3995,7 @@
             <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
             Shared With Me
           </button>
-          <button class="tab" id="navtab-devices" onclick="setNavTab('devices')">
+          <button class="tab hidden" id="navtab-devices" onclick="setNavTab('devices')" style="display:none !important;">
             <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
             Storage Devices
           </button>
@@ -4056,8 +4363,7 @@
         </div>
         <div style="display: flex; gap: 10px;">
           <button class="btn btn-purple" onclick="disconnectCloud(); goto('pg-user');">Disconnect Vault</button>
-          <button class="btn btn-red" onclick="api('/api/user/logout','POST').then(()=>goto('pg-landing'))">Sign
-            Out</button>
+          <button class="btn btn-red" onclick="userLogout()">Sign Out</button>
         </div>
       </div>
     </div>
@@ -4206,6 +4512,24 @@
           <p style="font-size:11px; color:var(--muted); margin-top:4px;">Actual files will be safely stored in this local folder on your computer.</p>
         </div>
         <button class="btn btn-purple" onclick="submitRegisterDevice()" style="width:100%; margin-top:8px;">Register Device Node</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-APP CONFIRMATION MODAL (replaces browser window.confirm for desktop & mobile compatibility) -->
+  <div id="confirm-modal" class="preview-modal hidden" onclick="resolveConfirmModal(false, event)">
+    <div class="preview-shell" style="max-width: 420px; padding: 20px;" onclick="event.stopPropagation()">
+      <div class="preview-head" style="background:transparent; border-bottom:none; padding:0 0 10px 0;">
+        <div>
+          <div class="preview-head-sub">Confirm Action</div>
+          <div id="confirm-modal-title" class="preview-head-title" style="font-size:17px;">Are you sure?</div>
+        </div>
+        <button class="btn btn-sm" type="button" onclick="resolveConfirmModal(false)" aria-label="Close">✕</button>
+      </div>
+      <p id="confirm-modal-msg" style="font-size:13.5px; color:var(--text-soft); line-height:1.55; margin-bottom:18px;"></p>
+      <div style="display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;">
+        <button class="btn btn-sm" type="button" onclick="resolveConfirmModal(false)">Cancel</button>
+        <button id="confirm-modal-ok" class="btn btn-red btn-sm" type="button" onclick="resolveConfirmModal(true)">Delete</button>
       </div>
     </div>
   </div>
@@ -4559,10 +4883,10 @@
     initDock();
 
     function applyTheme(theme) {
-      const nextTheme = theme === 'light' ? 'light' : 'dark';
+      const nextTheme = theme === 'dark' ? 'dark' : 'light';
       document.documentElement.setAttribute('data-theme', nextTheme);
       document.body.setAttribute('data-theme', nextTheme);
-      localStorage.setItem('mycloud-theme', nextTheme);
+      localStorage.setItem('mycloud-theme-coastal', nextTheme);
 
       const sunSvg = `<svg class="theme-icon-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>`;
       const moonSvg = `<svg class="theme-icon-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
@@ -4574,11 +4898,11 @@
     }
 
     function toggleTheme() {
-      const current = document.documentElement.getAttribute('data-theme') || 'dark';
+      const current = document.documentElement.getAttribute('data-theme') || 'light';
       applyTheme(current === 'dark' ? 'light' : 'dark');
     }
 
-    applyTheme(localStorage.getItem('mycloud-theme') || 'light');
+    applyTheme(localStorage.getItem('mycloud-theme-coastal') || 'light');
 
     function goto(id) {
       document.querySelectorAll('body > div:not(.aurora):not([id$="-modal"]):not(#app-dock)').forEach(d => d.classList.add('hidden'));
@@ -4589,6 +4913,11 @@
       page.classList.remove('page-shell');
       void page.offsetWidth;
       page.classList.add('page-shell');
+      if (id === 'pg-admin' || id === 'pg-user' || id === 'pg-profile' || id === 'pg-settings') {
+        localStorage.setItem('mycloud-last-page', id);
+      } else if (id === 'pg-landing') {
+        localStorage.removeItem('mycloud-last-page');
+      }
 
       const dock = document.getElementById('app-dock');
       if (dock) {
@@ -4602,10 +4931,68 @@
     }
 
     async function api(url, method = 'GET', body = null) {
-      const opts = { method, headers: { 'Content-Type': 'application/json' }, credentials: 'include' };
+      const headers = { 'Content-Type': 'application/json' };
+      const authToken = localStorage.getItem('mycloud-auth-token');
+      if (authToken) {
+        headers['X-MyCloud-Session'] = authToken;
+      }
+      const opts = { method, headers, credentials: 'include' };
       if (body) opts.body = JSON.stringify(body);
       const res = await fetch(url, opts);
-      return res.json();
+      let data = {};
+      try {
+        data = await res.json();
+      } catch (e) {
+        data = { error: res.statusText || 'Server error' };
+      }
+      if (data && typeof data === 'object' && !Array.isArray(data) && Object.prototype.hasOwnProperty.call(data, 'auth_token')) {
+        if (data.auth_token) localStorage.setItem('mycloud-auth-token', data.auth_token);
+        else localStorage.removeItem('mycloud-auth-token');
+      }
+      if (!res.ok && data && typeof data === 'object' && !Array.isArray(data) && data.success === undefined) {
+        data._status = res.status;
+      }
+      return data;
+    }
+
+    let _confirmResolver = null;
+    function askConfirm(title, message, confirmText = 'Delete') {
+      return new Promise(resolve => {
+        if (_confirmResolver) {
+          _confirmResolver(false);
+        }
+        _confirmResolver = resolve;
+        document.getElementById('confirm-modal-title').textContent = title || 'Are you sure?';
+        document.getElementById('confirm-modal-msg').textContent = message || '';
+        document.getElementById('confirm-modal-ok').textContent = confirmText || 'Delete';
+        document.getElementById('confirm-modal').classList.remove('hidden');
+      });
+    }
+
+    function resolveConfirmModal(confirmed, e) {
+      if (e && e.target !== e.currentTarget) return;
+      document.getElementById('confirm-modal').classList.add('hidden');
+      if (_confirmResolver) {
+        const fn = _confirmResolver;
+        _confirmResolver = null;
+        fn(!!confirmed);
+      }
+    }
+
+    async function adminLogout() {
+      localStorage.removeItem('mycloud-active-role');
+      localStorage.removeItem('mycloud-last-page');
+      const res = await api('/api/admin/logout', 'POST').catch(() => null);
+      if (!res || !res.auth_token) localStorage.removeItem('mycloud-auth-token');
+      goto('pg-landing');
+    }
+
+    async function userLogout() {
+      localStorage.removeItem('mycloud-active-role');
+      localStorage.removeItem('mycloud-last-page');
+      const res = await api('/api/user/logout', 'POST').catch(() => null);
+      if (!res || !res.auth_token) localStorage.removeItem('mycloud-auth-token');
+      goto('pg-landing');
     }
 
     function emptyState(iconName, title, sub) {
@@ -4986,6 +5373,7 @@
         password: document.getElementById('al-pass').value
       });
       if (r.success) {
+        localStorage.setItem('mycloud-active-role', 'admin');
         goto('pg-admin');
         loadAdminClouds();
         loadAdminUsers();
@@ -5005,6 +5393,7 @@
         password: p
       });
       if (r.success) {
+        localStorage.setItem('mycloud-active-role', 'admin');
         showOk('ar-ok', 'Admin account created! Redirecting to panel...');
         document.getElementById('ar-user').value = '';
         document.getElementById('ar-pass').value = '';
@@ -5075,6 +5464,7 @@
     }
 
     function adminTab(t) {
+      localStorage.setItem('mycloud-admin-tab', t);
       ['clouds', 'users', 'files'].forEach(x => {
         document.getElementById('tc-' + x).classList.add('hidden');
         document.getElementById('tab-' + x).classList.remove('active');
@@ -5166,22 +5556,33 @@
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
           ${c.is_online ? '<span class="badge badge-green"><span class="status-dot online"></span>Online</span>' : '<span class="badge" style="background: color-mix(in oklab, var(--danger) 12%, transparent); color: var(--danger); border: 1px solid color-mix(in oklab, var(--danger) 30%, transparent);"><span class="status-dot offline"></span>Offline (USB Disconnected)</span>'}
-          <button class="btn btn-red btn-sm" onclick="deleteCloud('${c.name}')" style="display:inline-flex;align-items:center;gap:5px;">${svgIcon('trash', 13)} Delete</button>
+          <button class="btn btn-red btn-sm" onclick='deleteCloud(${JSON.stringify(c.name)})' style="display:inline-flex;align-items:center;gap:5px;">${svgIcon('trash', 13)} Delete</button>
         </div>
       </div>
     </div>`).join('');
     }
 
     async function deleteCloud(name) {
-      if (!confirm(`Delete cloud "${name}"? Files on disk are kept.`)) return;
-      await api('/api/admin/clouds/' + encodeURIComponent(name), 'DELETE');
-      loadAdminClouds();
+      const ok = await askConfirm('Delete Cloud', `Delete cloud "${name}"? Existing files on your pendrive are kept on disk.`);
+      if (!ok) return;
+      try {
+        const res = await api('/api/admin/clouds/' + encodeURIComponent(name), 'DELETE');
+        if (res && res.success) {
+          showToast('trash', `Cloud "${name}" deleted`);
+          loadAdminClouds();
+          loadAdminCloudSelect();
+        } else {
+          showToast('x', (res && (res.error || res.message)) || 'Failed to delete cloud');
+        }
+      } catch (err) {
+        showToast('x', 'Network error deleting cloud');
+      }
     }
 
     async function loadAdminUsers() {
       const users = await api('/api/admin/users');
       const el = document.getElementById('users-list');
-      if (!users.length) { el.innerHTML = emptyState('users', 'No users yet', 'Registered users will appear here once they sign up.'); return; }
+      if (!Array.isArray(users) || !users.length) { el.innerHTML = emptyState('users', 'No users yet', 'Registered users will appear here once they sign up.'); return; }
       el.innerHTML = users.map((u, i) => `
     <div class="card stagger-item" style="margin-bottom:8px;animation-delay:${Math.min(i * 0.05, 0.3)}s;">
       <div style="display:flex;align-items:center;justify-content:space-between;">
@@ -5192,22 +5593,32 @@
             <p class="meta-line">Cloud: ${u.connected_cloud || 'None'} &nbsp;·&nbsp; Joined: ${u.joined_at}</p>
           </div>
         </div>
-        <button class="btn btn-red btn-sm" onclick="deleteUser('${u.username}')" aria-label="Delete user">${svgIcon('trash', 13)}</button>
+        <button class="btn btn-red btn-sm" onclick='deleteUser(${JSON.stringify(u.username)})' aria-label="Delete user">${svgIcon('trash', 13)}</button>
       </div>
     </div>`).join('');
     }
 
     async function deleteUser(username) {
-      if (!confirm(`Remove user "${username}"?`)) return;
-      await api('/api/admin/users/' + encodeURIComponent(username), 'DELETE');
-      loadAdminUsers();
+      const ok = await askConfirm('Remove User', `Remove user "${username}" and revoke their shares?`);
+      if (!ok) return;
+      try {
+        const res = await api('/api/admin/users/' + encodeURIComponent(username), 'DELETE');
+        if (res && res.success) {
+          showToast('trash', `User "${username}" removed`);
+          loadAdminUsers();
+        } else {
+          showToast('x', (res && (res.error || res.message)) || 'Failed to delete user');
+        }
+      } catch (err) {
+        showToast('x', 'Network error deleting user');
+      }
     }
 
     async function loadAdminCloudSelect() {
       const clouds = await api('/api/admin/clouds');
       const sel = document.getElementById('files-cloud-sel');
       sel.innerHTML = '<option value="">Select a cloud</option>' +
-        clouds.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+        (Array.isArray(clouds) ? clouds.map(c => `<option value="${c.name}">${c.name}</option>`).join('') : '');
     }
 
     async function loadAdminFiles() {
@@ -5215,7 +5626,7 @@
       const el = document.getElementById('admin-files');
       if (!cloud) { el.innerHTML = ''; return; }
       const files = await api('/api/admin/files?cloud=' + encodeURIComponent(cloud));
-      if (!files.length) { el.innerHTML = emptyState('folder', 'No files in this cloud', 'Files uploaded by users will show up here.'); return; }
+      if (!Array.isArray(files) || !files.length) { el.innerHTML = emptyState('folder', 'No files in this cloud', 'Files uploaded by users will show up here.'); return; }
       el.innerHTML = files.map((f, i) => `
     <div class="card stagger-item" style="margin-bottom:8px;animation-delay:${Math.min(i * 0.05, 0.3)}s;">
       <div style="display:flex;align-items:center;gap:10px;">
@@ -5230,8 +5641,19 @@
     }
 
     async function adminDelFile(id) {
-      await api('/api/admin/files/' + id, 'DELETE');
-      loadAdminFiles();
+      const ok = await askConfirm('Delete File', 'Delete this file from the cloud and connected pendrive?');
+      if (!ok) return;
+      try {
+        const res = await api('/api/admin/files/' + id, 'DELETE');
+        if (res && res.success) {
+          showToast('trash', 'File deleted');
+          loadAdminFiles();
+        } else {
+          showToast('x', (res && (res.error || res.message)) || 'Failed to delete file');
+        }
+      } catch (err) {
+        showToast('x', 'Network error deleting file');
+      }
     }
 
     // ── USER ──
@@ -5242,6 +5664,7 @@
         password: document.getElementById('ul-pass').value
       });
       if (r.success) {
+        localStorage.setItem('mycloud-active-role', 'user');
         document.getElementById('u-username-label').textContent = r.username;
         if (r.connected_cloud) {
           goto('pg-user');
@@ -5264,6 +5687,7 @@
         password: p
       });
       if (r.success) {
+        localStorage.setItem('mycloud-active-role', 'user');
         showOk('ur-ok', 'Account created! Redirecting...');
         setTimeout(() => {
           goto('pg-user');
@@ -5513,6 +5937,7 @@
 
     function setNavTab(tab) {
       currentNavTab = tab;
+      localStorage.setItem('mycloud-user-tab', tab);
       ['myfiles', 'shared', 'devices', 'recent'].forEach(t => {
         const btn = document.getElementById('navtab-' + t);
         const sec = document.getElementById('sec-' + t);
@@ -5595,9 +6020,19 @@
     }
 
     async function deleteDeviceNode(id) {
-      if (!confirm('Are you sure you want to remove this storage device?')) return;
-      await api(`/api/devices/${id}`, 'DELETE');
-      loadUserDevices();
+      const ok = await askConfirm('Remove Storage Device', 'Remove this storage device node? Existing files on disk stay untouched.');
+      if (!ok) return;
+      try {
+        const res = await api(`/api/devices/${id}`, 'DELETE');
+        if (res && res.success) {
+          showToast('trash', 'Device removed');
+          loadUserDevices();
+        } else {
+          showToast('x', (res && (res.error || res.message)) || 'Failed to remove device');
+        }
+      } catch (err) {
+        showToast('x', 'Network error removing device');
+      }
     }
 
     function openRegisterDeviceModal() {
@@ -5683,8 +6118,19 @@
     }
 
     async function revokeShareAccess(shareId) {
-      await api(`/api/shares/${shareId}`, 'DELETE');
-      loadSharedFiles();
+      const ok = await askConfirm('Remove Shared File', 'Remove this shared file from your list?');
+      if (!ok) return;
+      try {
+        const res = await api(`/api/shares/${shareId}`, 'DELETE');
+        if (res && res.success) {
+          showToast('trash', 'Shared access removed');
+          loadSharedFiles();
+        } else {
+          showToast('x', (res && (res.error || res.message)) || 'Failed to remove share');
+        }
+      } catch (err) {
+        showToast('x', 'Network error removing share');
+      }
     }
 
     function openShareModal(fileId, fileName) {
@@ -5723,8 +6169,19 @@
     }
 
     async function delUserFile(id) {
-      await api('/api/user/files/' + id, 'DELETE');
-      loadUserFiles();
+      const ok = await askConfirm('Delete File', 'Permanently delete this file from your vault and pendrive?');
+      if (!ok) return;
+      try {
+        const res = await api('/api/user/files/' + id, 'DELETE');
+        if (res && res.success) {
+          showToast('trash', 'File deleted');
+          loadUserFiles();
+        } else {
+          showToast('x', (res && (res.error || res.message)) || 'Failed to delete file');
+        }
+      } catch (err) {
+        showToast('x', 'Network error deleting file');
+      }
     }
 
     function showDownloadProgress(percent, label) {
@@ -5911,7 +6368,68 @@
       if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
       return (b / 1048576).toFixed(2) + ' MB';
     }
+    async function restoreSession() {
+      try {
+        const sess = await api('/api/auth/session');
+        if (!sess || !sess.authenticated) {
+          localStorage.removeItem('mycloud-active-role');
+          localStorage.removeItem('mycloud-last-page');
+          localStorage.removeItem('mycloud-auth-token');
+          goto('pg-landing');
+          return;
+        }
+        const preferred = localStorage.getItem('mycloud-active-role');
+        const lastPage = localStorage.getItem('mycloud-last-page');
+        if (sess.admin && (preferred === 'admin' || !sess.user)) {
+          localStorage.setItem('mycloud-active-role', 'admin');
+          goto('pg-admin');
+          const savedTab = localStorage.getItem('mycloud-admin-tab');
+          if (savedTab && ['clouds', 'users', 'files'].includes(savedTab) && savedTab !== 'clouds') {
+            adminTab(savedTab);
+            loadAdminClouds();
+          } else {
+            loadAdminClouds();
+            loadAdminUsers();
+            refreshUSBDrives();
+            updateServerSharingInfo();
+          }
+          return;
+        }
+        if (sess.user) {
+          localStorage.setItem('mycloud-active-role', 'user');
+          const lbl = document.getElementById('u-username-label');
+          if (lbl) lbl.textContent = sess.user;
+          if (lastPage === 'pg-profile') {
+            openProfile();
+            if (sess.connected_cloud) loadUserFiles();
+            return;
+          }
+          if (lastPage === 'pg-settings') {
+            openSettings();
+            return;
+          }
+          goto('pg-user');
+          if (sess.connected_cloud) {
+            setConnectedWorkspace(sess.connected_cloud);
+            await loadUserFiles();
+            const savedUserTab = localStorage.getItem('mycloud-user-tab');
+            if (savedUserTab && ['myfiles', 'shared', 'recent'].includes(savedUserTab) && savedUserTab !== 'myfiles') {
+              setNavTab(savedUserTab);
+            }
+          } else {
+            setDisconnectedWorkspace('Signed in. Connect to a cloud to manage files.');
+          }
+          return;
+        }
+        goto('pg-landing');
+      } catch (err) {
+        console.error('Session restore failed:', err);
+        goto('pg-landing');
+      }
+    }
+
     initLiquidTabBars();
+    restoreSession();
   </script>
 
 </body>
