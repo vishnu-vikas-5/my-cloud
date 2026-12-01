@@ -5747,12 +5747,16 @@
       const uploadedNames = [];
       const fastSingleLimit = window.location.hostname.endsWith('.vercel.app') ? (950 * 1024) : (2.8 * 1024 * 1024);
 
-      async function waitForRelayComplete(jobId) {
-        const deadline = Date.now() + 45000;
+      async function waitForRelayComplete(jobId, fileSizeBytes) {
+        const mb = Math.max(1, Math.ceil((fileSizeBytes || 0) / (1024 * 1024)));
+        const deadline = Date.now() + Math.max(180000, mb * 3500);
         while (Date.now() < deadline) {
           const st = await api(`/api/transfers/${jobId}/status?wait=3`);
           if (st && st.status === 'COMPLETED') return;
           if (st && st.status === 'FAILED') throw new Error(st.error_message || 'Storage write failed');
+          if (st && st.total_chunks) {
+            setUploadProgress(95, `Writing to storage node (${st.uploaded_chunks || 0}/${st.total_chunks} chunks)...`, false);
+          }
           await new Promise(r => setTimeout(r, 150));
         }
         throw new Error('Timed out waiting for storage confirmation');
@@ -5761,7 +5765,7 @@
       try {
         for (let fi = 0; fi < fileList.length; fi++) {
           const file = fileList[fi];
-          setUploadProgress(12, `Uploading ${file.name} (${fi + 1}/${fileList.length})`, false);
+          setUploadProgress(8, `Uploading ${file.name} (${fi + 1}/${fileList.length})`, false);
 
           // Fast single-request path for files under fastSingleLimit (zero multi-step overhead)
           if (file.size <= fastSingleLimit) {
@@ -5780,26 +5784,24 @@
             }
             if (fastRes.status !== 'COMPLETED') {
               setUploadProgress(92, `Saving ${file.name} to active storage...`, false);
-              await waitForRelayComplete(fastRes.job_id);
+              await waitForRelayComplete(fastRes.job_id, file.size);
             }
             uploadedNames.push(file.name);
             continue;
           }
 
-          // Multi-chunk parallel upload for large files
-          const estChunkSize = window.location.hostname.endsWith('.vercel.app') ? (1024 * 1024) : (3 * 1024 * 1024);
+          // Streaming / Multi-chunk upload (16 MB local direct-to-disk, 3 MB Render, 1 MB Vercel)
           const initRes = await api('/api/transfers/upload/init', 'POST', {
             filename: file.name,
-            total_size: file.size,
-            total_chunks: Math.max(1, Math.ceil(file.size / estChunkSize))
+            total_size: file.size
           });
           if (!initRes || !initRes.success) {
             throw new Error((initRes && initRes.message) || 'Unable to initialize upload');
           }
 
           const jobId = initRes.job_id;
-          const serverChunkSize = initRes.chunk_size || estChunkSize;
-          const totalChunks = Math.max(1, Math.ceil(file.size / serverChunkSize));
+          const serverChunkSize = initRes.chunk_size || (window.location.hostname.endsWith('.vercel.app') ? (1024 * 1024) : (3 * 1024 * 1024));
+          const totalChunks = initRes.total_chunks || Math.max(1, Math.ceil(file.size / serverChunkSize));
           let doneChunks = 0;
           let nextIdx = 0;
 
@@ -5809,30 +5811,33 @@
               const start = idx * serverChunkSize;
               const end = Math.min(file.size, start + serverChunkSize);
               const slice = file.slice(start, end);
-              const upRes = await fetch(`/api/transfers/${jobId}/chunk?index=${idx}`, {
+              const upRes = await fetch(`/api/transfers/${jobId}/chunk?index=${idx}&cs=${serverChunkSize}`, {
                 method: 'POST',
                 credentials: 'include',
                 headers: authHeaders({ 'Content-Type': 'application/octet-stream' }),
                 body: slice
               });
-              if (!upRes.ok) throw new Error(`Chunk ${idx + 1} failed (${upRes.status})`);
+              if (!upRes.ok) {
+                const errTxt = await upRes.text().catch(() => '');
+                throw new Error(`Chunk ${idx + 1}/${totalChunks} failed (${upRes.status}) ${errTxt.slice(0, 120)}`);
+              }
               doneChunks++;
               const pct = Math.min(92, Math.round((doneChunks / totalChunks) * 90));
-              setUploadProgress(pct, `Uploading ${file.name}: ${pct}%`, false);
+              setUploadProgress(pct, `Uploading ${file.name}: ${pct}% (${fmtSize(Math.min(file.size, doneChunks * serverChunkSize))} / ${fmtSize(file.size)})`, false);
             }
           }
 
-          const concurrency = Math.min(3, totalChunks);
+          const concurrency = initRes.is_local ? Math.min(2, totalChunks) : Math.min(4, totalChunks);
           await Promise.all(Array.from({ length: concurrency }, () => uploadWorker()));
 
-          setUploadProgress(95, `Writing ${file.name} to storage...`, false);
+          setUploadProgress(95, `Finalizing ${file.name} on storage...`, false);
           const finRes = await api(`/api/transfers/${jobId}/finalize`, 'POST');
           if (!finRes || !finRes.success) {
             throw new Error((finRes && finRes.message) || 'Failed to finalize upload');
           }
 
           if (finRes.status !== 'COMPLETED') {
-            await waitForRelayComplete(jobId);
+            await waitForRelayComplete(jobId, file.size);
           }
           uploadedNames.push(file.name);
         }
@@ -6243,10 +6248,11 @@
       }
     }
 
-    async function pullRelayBlob(jobId, totalChunks, onProgress) {
+    async function pullRelayBlob(jobId, totalChunks, onProgress, totalSizeBytes = 0) {
       const received = new Array(totalChunks);
       let fetchedCount = 0;
-      const deadline = Date.now() + 90000;
+      const mb = Math.max(1, Math.ceil((totalSizeBytes || totalChunks * 3 * 1024 * 1024) / (1024 * 1024)));
+      const deadline = Date.now() + Math.max(180000, mb * 3500);
 
       while (fetchedCount < totalChunks) {
         if (Date.now() > deadline) throw new Error('Timed out waiting for storage agent');
@@ -6272,7 +6278,7 @@
               }
             }
           }
-          const workers = Math.min(3, missingAvail.length);
+          const workers = Math.min(4, missingAvail.length);
           await Promise.all(Array.from({ length: workers }, () => fetchChunkWorker()));
         } else {
           await new Promise(r => setTimeout(r, 140));
@@ -6293,7 +6299,7 @@
         if (!resp.ok) throw new Error('Status ' + resp.status);
         return await resp.blob();
       }
-      return await pullRelayBlob(initRes.job_id, initRes.total_chunks || 1, onProgress);
+      return await pullRelayBlob(initRes.job_id, initRes.total_chunks || 1, onProgress, initRes.total_size || 0);
     }
 
     async function downloadFile(id, originalName) {
@@ -6327,6 +6333,19 @@
         }
 
         if (initRes.mode === 'direct') {
+          // Large direct files (> 25 MB) stream natively via browser download without buffering in JS RAM
+          if ((initRes.total_size || 0) > 25 * 1024 * 1024) {
+            const link = document.createElement('a');
+            link.href = initRes.url;
+            link.download = originalName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('download', 'Streaming download started in browser!');
+            showDownloadProgress(100, 'Streaming directly to Downloads...');
+            return;
+          }
+
           const response = await fetch(initRes.url, { credentials: 'include', headers: authHeaders() });
           if (!response.ok) throw new Error('Status ' + response.status);
           const contentLength = response.headers.get('content-length');
@@ -6355,7 +6374,7 @@
         }
 
         showDownloadProgress(5, 'Requesting file from storage...');
-        const blob = await pullRelayBlob(initRes.job_id, initRes.total_chunks || 1, (pct, msg) => showDownloadProgress(pct, msg));
+        const blob = await pullRelayBlob(initRes.job_id, initRes.total_chunks || 1, (pct, msg) => showDownloadProgress(pct, msg), initRes.total_size || 0);
         triggerBrowserDownload(blob, originalName);
         showDownloadProgress(100, 'Saved successfully!');
       } catch (err) {

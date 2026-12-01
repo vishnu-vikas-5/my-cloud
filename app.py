@@ -50,7 +50,10 @@ IS_RENDER = bool(os.getenv("RENDER") or os.getenv("RENDER_EXTERNAL_URL"))
 IS_CLOUD_HOST = IS_VERCEL or IS_RENDER
 NODE_HEARTBEAT_TTL = 35.0
 RELAY_CHUNK_SIZE = 1024 * 1024 if IS_VERCEL else 3 * 1024 * 1024  # 3 MB on Render/Desktop, 1 MB on Vercel
+LOCAL_CHUNK_SIZE = 16 * 1024 * 1024  # 16 MB direct-to-disk streaming chunks on local/desktop
 JOB_EXPIRE_SECONDS = 900.0      # Purge transient relay chunks after 15 minutes
+USE_DISK_RELAY = not IS_VERCEL  # Render & Local share /tmp NVMe disk; avoids Neon 512MB BYTEA limits
+_RELAY_TMP_DIR = os.path.join('/tmp', 'mycloud_relay')
 
 # Fast in-memory transfer buffer & event signals (cuts relay latency and DB reads)
 _FAST_CHUNK_LOCK = threading.Lock()
@@ -61,6 +64,148 @@ _LOCAL_WORKER_WAKE = threading.Event()
 _NODE_POLL_EVENT = threading.Event()
 _STATUS_WAKE_EVENT = threading.Event()
 _LAST_CLEANUP_TS = 0.0
+_PART_FILE_LOCKS = {}
+_PART_LOCK_GUARD = threading.Lock()
+
+
+def _get_part_lock(path):
+    with _PART_LOCK_GUARD:
+        lock = _PART_FILE_LOCKS.get(path)
+        if lock is None:
+            lock = threading.Lock()
+            _PART_FILE_LOCKS[path] = lock
+        return lock
+
+
+def _disk_relay_dir(job_id):
+    safe_id = ''.join(ch for ch in str(job_id) if ch.isalnum() or ch in '-_')
+    return os.path.join(_RELAY_TMP_DIR, safe_id)
+
+
+def _disk_relay_chunk_path(job_id, chunk_index):
+    return os.path.join(_disk_relay_dir(job_id), f"{int(chunk_index)}.chk")
+
+
+def _write_relay_chunk(conn, job_id, chunk_index, data, update_job_count=True):
+    chunk_index = int(chunk_index)
+    is_new = False
+    if USE_DISK_RELAY:
+        rdir = _disk_relay_dir(job_id)
+        os.makedirs(rdir, exist_ok=True)
+        cpath = _disk_relay_chunk_path(job_id, chunk_index)
+        is_new = not os.path.exists(cpath)
+        with open(cpath, 'wb') as f:
+            f.write(data)
+        if is_new and update_job_count and conn is not None:
+            conn.execute(
+                "UPDATE transfer_jobs SET uploaded_chunks = uploaded_chunks + 1, updated_at_ts=? WHERE job_id=?",
+                (time.time(), job_id)
+            )
+    else:
+        existing = conn.execute(
+            "SELECT id FROM transfer_chunks WHERE job_id=? AND chunk_index=?",
+            (job_id, chunk_index)
+        ).fetchone()
+        if existing:
+            conn.execute("UPDATE transfer_chunks SET chunk_data=? WHERE id=?", (psycopg2.Binary(data) if not USE_SQLITE else data, existing['id']))
+        else:
+            is_new = True
+            conn.execute(
+                "INSERT INTO transfer_chunks (job_id, chunk_index, chunk_data) VALUES (?, ?, ?)",
+                (job_id, chunk_index, psycopg2.Binary(data) if not USE_SQLITE else data)
+            )
+            if update_job_count:
+                conn.execute(
+                    "UPDATE transfer_jobs SET uploaded_chunks = uploaded_chunks + 1, updated_at_ts=? WHERE job_id=?",
+                    (time.time(), job_id)
+                )
+    _cache_chunk_put(job_id, chunk_index, data)
+    return is_new
+
+
+def _read_relay_chunk(conn, job_id, chunk_index, delete=False):
+    chunk_index = int(chunk_index)
+    cached = _cache_chunk_pop(job_id, chunk_index) if delete else None
+    if cached is not None:
+        if USE_DISK_RELAY:
+            cpath = _disk_relay_chunk_path(job_id, chunk_index)
+            if os.path.exists(cpath):
+                try:
+                    os.remove(cpath)
+                except Exception:
+                    pass
+        elif conn is not None:
+            conn.execute("DELETE FROM transfer_chunks WHERE job_id=? AND chunk_index=?", (job_id, chunk_index))
+        return cached
+
+    if USE_DISK_RELAY:
+        cpath = _disk_relay_chunk_path(job_id, chunk_index)
+        if os.path.exists(cpath):
+            with open(cpath, 'rb') as f:
+                data = f.read()
+            if delete:
+                try:
+                    os.remove(cpath)
+                except Exception:
+                    pass
+            return data
+
+    if conn is not None:
+        row = conn.execute(
+            "SELECT chunk_data FROM transfer_chunks WHERE job_id=? AND chunk_index=?",
+            (job_id, chunk_index)
+        ).fetchone()
+        if row:
+            data = bytes(row['chunk_data'])
+            if delete:
+                conn.execute("DELETE FROM transfer_chunks WHERE job_id=? AND chunk_index=?", (job_id, chunk_index))
+            return data
+    return None
+
+
+def _list_relay_chunk_indices(conn, job_id):
+    if USE_DISK_RELAY:
+        rdir = _disk_relay_dir(job_id)
+        if os.path.exists(rdir):
+            indices = []
+            for fname in os.listdir(rdir):
+                if fname.endswith('.chk'):
+                    try:
+                        indices.append(int(fname[:-4]))
+                    except ValueError:
+                        pass
+            return sorted(indices)
+    rows = conn.execute(
+        "SELECT chunk_index FROM transfer_chunks WHERE job_id=? ORDER BY chunk_index ASC",
+        (job_id,)
+    ).fetchall()
+    return [r['chunk_index'] for r in rows]
+
+
+def _purge_relay_job(conn, job_id):
+    _cache_job_purge(job_id)
+    rdir = _disk_relay_dir(job_id)
+    if os.path.exists(rdir):
+        try:
+            shutil.rmtree(rdir, ignore_errors=True)
+        except Exception:
+            pass
+    if conn is not None:
+        try:
+            conn.execute("DELETE FROM transfer_chunks WHERE job_id=?", (job_id,))
+        except Exception:
+            pass
+
+
+def _stream_file_sha256(path):
+    sha = hashlib.sha256()
+    with open(path, 'rb') as f:
+        while True:
+            blk = f.read(1024 * 1024)
+            if not blk:
+                break
+            sha.update(blk)
+    return sha.hexdigest()
 
 
 def _cache_chunk_put(job_id, chunk_index, data):
@@ -1078,7 +1223,7 @@ def cleanup_expired_transfers(conn):
     try:
         stale = conn.execute("SELECT job_id FROM transfer_jobs WHERE updated_at_ts < ?", (cutoff,)).fetchall()
         for row in stale:
-            conn.execute("DELETE FROM transfer_chunks WHERE job_id=?", (row['job_id'],))
+            _purge_relay_job(conn, row['job_id'])
         conn.execute("DELETE FROM transfer_jobs WHERE updated_at_ts < ?", (cutoff,))
         conn.commit()
     except Exception:
@@ -1139,26 +1284,26 @@ def wait_for_download_job(job_id, timeout=22.0):
             conn.close()
             return None, "Transfer job disappeared"
         if job['status'] == 'READY':
-            rows = conn.execute(
-                "SELECT chunk_index, chunk_data FROM transfer_chunks WHERE job_id=? ORDER BY chunk_index ASC",
-                (job_id,)
-            ).fetchall()
+            total_chunks = max(1, int(job.get('total_chunks') or 1))
             buf = bytearray()
-            for r in rows:
-                buf.extend(bytes(r['chunk_data']))
-            conn.execute("DELETE FROM transfer_chunks WHERE job_id=?", (job_id,))
+            for idx in range(total_chunks):
+                chunk = _read_relay_chunk(conn, job_id, idx, delete=True)
+                if chunk is not None:
+                    buf.extend(chunk)
+            _purge_relay_job(conn, job_id)
             conn.execute("UPDATE transfer_jobs SET status='COMPLETED', updated_at_ts=? WHERE job_id=?", (time.time(), job_id))
             conn.commit()
             conn.close()
             return bytes(buf), None
         if job['status'] == 'FAILED':
             err = job.get('error_message') or 'Node failed to read file'
-            conn.execute("DELETE FROM transfer_chunks WHERE job_id=?", (job_id,))
+            _purge_relay_job(conn, job_id)
             conn.commit()
             conn.close()
             return None, err
         conn.close()
-        time.sleep(0.35)
+        _STATUS_WAKE_EVENT.wait(timeout=0.15)
+        _STATUS_WAKE_EVENT.clear()
     return None, "Timed out waiting for pendrive agent to stream file"
 
 
@@ -1946,7 +2091,7 @@ def fast_single_upload():
         conn.close()
         return jsonify({'success': True, 'status': 'COMPLETED', 'original_name': original_name, 'direct_local': True})
 
-    # Remote cloud relay: single atomic job + chunk 0 INSERT -> wakes laptop node immediately
+    # Remote cloud relay: single atomic job + chunk 0 -> stored on Render /tmp or Vercel DB
     job_id = f"JOB-{secrets.token_hex(8).upper()}"
     now_ts = time.time()
     conn.execute('''
@@ -1954,18 +2099,14 @@ def fast_single_upload():
             job_id, job_type, target_node_id, cloud_name, device_id, username,
             storage_root, relative_path, original_name, total_size, total_chunks,
             uploaded_chunks, status, created_at_ts, updated_at_ts
-        ) VALUES (?, 'UPLOAD', ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, 'PENDING', ?, ?)
+        ) VALUES (?, 'UPLOAD', ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 'PENDING', ?, ?)
     ''', (
         job_id, dest['target_node_id'], dest['cloud_name'], dest['device_id'], username,
         dest['storage_root'], rel_path, original_name, len(payload), now_ts, now_ts
     ))
-    conn.execute(
-        "INSERT INTO transfer_chunks (job_id, chunk_index, chunk_data) VALUES (?, 0, ?)",
-        (job_id, psycopg2.Binary(payload) if not USE_SQLITE else payload)
-    )
+    _write_relay_chunk(conn, job_id, 0, payload, update_job_count=True)
     conn.commit()
     conn.close()
-    _cache_chunk_put(job_id, 0, payload)
     _signal_transfer_wake(local_only=True)
     return jsonify({'success': True, 'status': 'PENDING', 'job_id': job_id, 'is_local': False})
 
@@ -1979,7 +2120,6 @@ def init_chunked_upload():
     data = request.json or {}
     original_name = data.get('filename', 'file')
     total_size = int(data.get('total_size', 0))
-    total_chunks = max(1, int(data.get('total_chunks', 1)))
     requested_cloud = data.get('cloud_name')
     requested_device_id = data.get('device_id')
 
@@ -1989,10 +2129,26 @@ def init_chunked_upload():
         conn.close()
         return jsonify({'success': False, 'message': err}), 400
 
+    chunk_size = LOCAL_CHUNK_SIZE if dest['is_local'] else RELAY_CHUNK_SIZE
+    total_chunks = max(1, (total_size + chunk_size - 1) // chunk_size)
+
     safe_name = secure_filename(original_name) or f"file_{secrets.token_hex(4)}"
     unique_prefix = secrets.token_hex(4)
     stored_name = f"{unique_prefix}_{safe_name}"
     rel_path = f"{dest['user_subfolder']}/{stored_name}" if dest['user_subfolder'] else stored_name
+
+    # Pre-create clean .part file if local/desktop for zero-DB streaming chunk writes
+    if dest['is_local']:
+        target_path = resolve_safe_node_path(dest['storage_root'], rel_path)
+        if not target_path:
+            conn.close()
+            return jsonify({'success': False, 'message': 'Invalid storage path'}), 400
+        os.makedirs(os.path.dirname(target_path), exist_ok=True)
+        part_path = target_path + '.part'
+        with open(part_path, 'wb') as pf:
+            if total_size > 0:
+                pf.seek(total_size - 1)
+                pf.write(b'\x00')
 
     job_id = f"JOB-{secrets.token_hex(8).upper()}"
     now_ts = time.time()
@@ -2011,7 +2167,8 @@ def init_chunked_upload():
     return jsonify({
         'success': True,
         'job_id': job_id,
-        'chunk_size': RELAY_CHUNK_SIZE,
+        'chunk_size': chunk_size,
+        'total_chunks': total_chunks,
         'is_local': dest['is_local']
     })
 
@@ -2023,6 +2180,7 @@ def upload_transfer_chunk(job_id):
         return jsonify({'error': 'Unauthorized'}), 401
 
     chunk_index = int(request.args.get('index', 0))
+    chunk_stride = int(request.args.get('cs', 0) or 0)
     chunk_bytes = request.get_data()
     if chunk_bytes is None:
         return jsonify({'error': 'Empty chunk'}), 400
@@ -2033,24 +2191,29 @@ def upload_transfer_chunk(job_id):
         conn.close()
         return jsonify({'error': 'Upload job not found'}), 404
 
-    existing = conn.execute(
-        "SELECT id FROM transfer_chunks WHERE job_id=? AND chunk_index=?",
-        (job_id, chunk_index)
-    ).fetchone()
-    if existing:
-        conn.execute("UPDATE transfer_chunks SET chunk_data=? WHERE id=?", (psycopg2.Binary(chunk_bytes) if not USE_SQLITE else chunk_bytes, existing['id']))
-    else:
-        conn.execute(
-            "INSERT INTO transfer_chunks (job_id, chunk_index, chunk_data) VALUES (?, ?, ?)",
-            (job_id, chunk_index, psycopg2.Binary(chunk_bytes) if not USE_SQLITE else chunk_bytes)
-        )
-        conn.execute(
-            "UPDATE transfer_jobs SET uploaded_chunks = uploaded_chunks + 1, updated_at_ts=? WHERE job_id=?",
-            (time.time(), job_id)
-        )
+    storage_root = job['storage_root']
+    if not IS_CLOUD_HOST and is_local_path_writable(storage_root):
+        target_path = resolve_safe_node_path(storage_root, job['relative_path'])
+        if target_path:
+            part_path = target_path + '.part'
+            os.makedirs(os.path.dirname(target_path), exist_ok=True)
+            stride = chunk_stride if chunk_stride > 0 else LOCAL_CHUNK_SIZE
+            with _get_part_lock(part_path):
+                mode = 'r+b' if os.path.exists(part_path) else 'wb'
+                with open(part_path, mode) as pf:
+                    pf.seek(chunk_index * stride)
+                    pf.write(chunk_bytes)
+            conn.execute(
+                "UPDATE transfer_jobs SET uploaded_chunks = uploaded_chunks + 1, updated_at_ts=? WHERE job_id=?",
+                (time.time(), job_id)
+            )
+            conn.commit()
+            conn.close()
+            return jsonify({'success': True, 'chunk_index': chunk_index, 'direct_part': True})
+
+    _write_relay_chunk(conn, job_id, chunk_index, chunk_bytes, update_job_count=True)
     conn.commit()
     conn.close()
-    _cache_chunk_put(job_id, chunk_index, chunk_bytes)
     return jsonify({'success': True, 'chunk_index': chunk_index})
 
 
@@ -2066,7 +2229,7 @@ def finalize_chunked_upload(job_id):
         conn.close()
         return jsonify({'error': 'Job not found'}), 404
 
-    # If the target pendrive is directly mounted on THIS machine, assemble straight onto pendrive right now!
+    # If the target storage is directly writable on THIS machine, finalize straight from .part / relay chunks without loading whole file into RAM
     storage_root = job['storage_root']
     if not IS_CLOUD_HOST and is_local_path_writable(storage_root):
         target_path = resolve_safe_node_path(storage_root, job['relative_path'])
@@ -2074,29 +2237,28 @@ def finalize_chunked_upload(job_id):
             conn.close()
             return jsonify({'success': False, 'message': 'Invalid storage path'}), 400
         os.makedirs(os.path.dirname(target_path), exist_ok=True)
+        part_path = target_path + '.part'
         total_chunks = max(1, int(job.get('total_chunks') or 1))
-        sha256 = hashlib.sha256()
-        total_written = 0
-        # Prefer RAM buffer if all chunks are present in memory; fallback to DB rows for anything missing
-        mem_chunks = [_cache_chunk_pop(job_id, i) for i in range(total_chunks)]
-        if all(c is not None for c in mem_chunks):
-            with open(target_path, 'wb') as out_f:
-                for data in mem_chunks:
-                    out_f.write(data)
-                    sha256.update(data)
-                    total_written += len(data)
+        if os.path.exists(part_path):
+            expected_size = int(job.get('total_size') or os.path.getsize(part_path))
+            if os.path.getsize(part_path) != expected_size and expected_size >= 0:
+                with open(part_path, 'r+b') as pf:
+                    pf.truncate(expected_size)
+            fhash = _stream_file_sha256(part_path)
+            total_written = os.path.getsize(part_path)
+            os.replace(part_path, target_path)
         else:
-            rows = conn.execute(
-                "SELECT chunk_data FROM transfer_chunks WHERE job_id=? ORDER BY chunk_index ASC",
-                (job_id,)
-            ).fetchall()
+            sha256 = hashlib.sha256()
+            total_written = 0
             with open(target_path, 'wb') as out_f:
-                for r in rows:
-                    data = bytes(r['chunk_data'])
-                    out_f.write(data)
-                    sha256.update(data)
-                    total_written += len(data)
-        fhash = sha256.hexdigest()
+                for i in range(total_chunks):
+                    data = _read_relay_chunk(conn, job_id, i, delete=True)
+                    if data is not None:
+                        out_f.write(data)
+                        sha256.update(data)
+                        total_written += len(data)
+            fhash = sha256.hexdigest()
+
         ftype = get_file_type(job['original_name'])
         conn.execute('''
             INSERT INTO files (cloud_name, uploaded_by, device_id, filename, original_name, relative_path, size, file_type, hash)
@@ -2106,14 +2268,13 @@ def finalize_chunked_upload(job_id):
             os.path.basename(job['relative_path']), job['original_name'],
             job['relative_path'], total_written, ftype, fhash
         ))
-        conn.execute("DELETE FROM transfer_chunks WHERE job_id=?", (job_id,))
+        _purge_relay_job(conn, job_id)
         conn.execute("UPDATE transfer_jobs SET status='COMPLETED', updated_at_ts=? WHERE job_id=?", (time.time(), job_id))
         conn.commit()
         conn.close()
-        _cache_job_purge(job_id)
         return jsonify({'success': True, 'status': 'COMPLETED', 'original_name': job['original_name']})
 
-    # Remote pendrive node: mark job PENDING so the active pendrive agent pulls chunks and writes to pendrive
+    # Remote storage node: mark job PENDING so the laptop node pulls chunks onto disk
     conn.execute("UPDATE transfer_jobs SET status='PENDING', updated_at_ts=? WHERE job_id=?", (time.time(), job_id))
     conn.commit()
     conn.close()
@@ -2147,11 +2308,7 @@ def get_transfer_status(job_id):
                 conn.close()
                 return jsonify({'error': 'Forbidden'}), 403
 
-        chunk_rows = conn.execute(
-            "SELECT chunk_index FROM transfer_chunks WHERE job_id=? ORDER BY chunk_index ASC",
-            (job_id,)
-        ).fetchall()
-        available_chunks = [r['chunk_index'] for r in chunk_rows]
+        available_chunks = _list_relay_chunk_indices(conn, job_id)
         conn.close()
 
         done_or_ready = (
@@ -2194,24 +2351,11 @@ def download_transfer_chunk(job_id, chunk_index):
             conn.close()
             return jsonify({'error': 'Forbidden'}), 403
 
-    cached = _cache_chunk_pop(job_id, chunk_index)
-    if cached is not None:
-        conn.execute("DELETE FROM transfer_chunks WHERE job_id=? AND chunk_index=?", (job_id, chunk_index))
-        conn.commit()
-        conn.close()
-        return Response(cached, mimetype='application/octet-stream')
-
-    row = conn.execute(
-        "SELECT chunk_data FROM transfer_chunks WHERE job_id=? AND chunk_index=?",
-        (job_id, chunk_index)
-    ).fetchone()
-    if not row:
+    data = _read_relay_chunk(conn, job_id, chunk_index, delete=True)
+    if data is None:
         conn.close()
         return jsonify({'error': 'Chunk not ready'}), 404
 
-    data = bytes(row['chunk_data'])
-    # Delete chunk immediately once delivered to browser so DB never retains file data
-    conn.execute("DELETE FROM transfer_chunks WHERE job_id=? AND chunk_index=?", (job_id, chunk_index))
     conn.commit()
     conn.close()
     return Response(data, mimetype='application/octet-stream')
@@ -2223,7 +2367,7 @@ def ack_transfer_complete(job_id):
     if not username:
         return jsonify({'error': 'Unauthorized'}), 401
     conn = get_db()
-    conn.execute("DELETE FROM transfer_chunks WHERE job_id=?", (job_id,))
+    _purge_relay_job(conn, job_id)
     conn.execute("UPDATE transfer_jobs SET status='COMPLETED', updated_at_ts=? WHERE job_id=?", (time.time(), job_id))
     conn.commit()
     conn.close()
@@ -2940,6 +3084,7 @@ def node_poll_jobs():
             conn.commit()
             job_dict = dict(chosen)
             job_dict['status'] = 'IN_PROGRESS'
+            job_dict['chunk_size'] = RELAY_CHUNK_SIZE
             conn.close()
             return jsonify({'job': job_dict})
 
@@ -2962,19 +3107,11 @@ def node_fetch_upload_chunk(job_id, chunk_index):
         conn.close()
         return jsonify({'error': 'Forbidden'}), 403
 
-    cached = _cache_chunk_pop(job_id, chunk_index)
-    if cached is not None:
-        conn.close()
-        return Response(cached, mimetype='application/octet-stream')
-
-    row = conn.execute(
-        "SELECT chunk_data FROM transfer_chunks WHERE job_id=? AND chunk_index=?",
-        (job_id, chunk_index)
-    ).fetchone()
+    data = _read_relay_chunk(conn, job_id, chunk_index, delete=False)
     conn.close()
-    if not row:
+    if data is None:
         return jsonify({'error': 'Chunk not found'}), 404
-    return Response(bytes(row['chunk_data']), mimetype='application/octet-stream')
+    return Response(data, mimetype='application/octet-stream')
 
 
 @app.route('/api/node/job/<job_id>/chunk', methods=['POST'])
@@ -2992,21 +3129,9 @@ def node_push_download_chunk(job_id):
         conn.close()
         return jsonify({'error': 'Forbidden'}), 403
 
-    existing = conn.execute("SELECT id FROM transfer_chunks WHERE job_id=? AND chunk_index=?", (job_id, chunk_index)).fetchone()
-    if existing:
-        conn.execute("UPDATE transfer_chunks SET chunk_data=? WHERE id=?", (psycopg2.Binary(chunk_bytes) if not USE_SQLITE else chunk_bytes, existing['id']))
-    else:
-        conn.execute(
-            "INSERT INTO transfer_chunks (job_id, chunk_index, chunk_data) VALUES (?, ?, ?)",
-            (job_id, chunk_index, psycopg2.Binary(chunk_bytes) if not USE_SQLITE else chunk_bytes)
-        )
-        conn.execute(
-            "UPDATE transfer_jobs SET uploaded_chunks = uploaded_chunks + 1, updated_at_ts=? WHERE job_id=?",
-            (time.time(), job_id)
-        )
+    _write_relay_chunk(conn, job_id, chunk_index, chunk_bytes, update_job_count=True)
     conn.commit()
     conn.close()
-    _cache_chunk_put(job_id, chunk_index, chunk_bytes)
     _STATUS_WAKE_EVENT.set()
     return jsonify({'success': True, 'chunk_index': chunk_index})
 
@@ -3037,9 +3162,8 @@ def node_complete_job(job_id):
             job['cloud_name'], job['username'], job['device_id'],
             os.path.basename(rel_path), job['original_name'], rel_path, size, ftype, fhash
         ))
-        conn.execute("DELETE FROM transfer_chunks WHERE job_id=?", (job_id,))
+        _purge_relay_job(conn, job_id)
         conn.execute("UPDATE transfer_jobs SET status='COMPLETED', updated_at_ts=? WHERE job_id=?", (now_ts, job_id))
-        _cache_job_purge(job_id)
     elif job['job_type'] == 'DOWNLOAD':
         total_chunks = int(data.get('total_chunks', job['total_chunks']))
         total_size = int(data.get('total_size', job['total_size']))
@@ -3069,10 +3193,11 @@ def node_fail_job(job_id):
     data = request.json or {}
     err_msg = data.get('error', 'Job failed on storage node')
     conn = get_db()
-    conn.execute("DELETE FROM transfer_chunks WHERE job_id=?", (job_id,))
+    _purge_relay_job(conn, job_id)
     conn.execute("UPDATE transfer_jobs SET status='FAILED', error_message=?, updated_at_ts=? WHERE job_id=?", (err_msg, time.time(), job_id))
     conn.commit()
     conn.close()
+    _STATUS_WAKE_EVENT.set()
     return jsonify({'success': True})
 
 
@@ -3260,18 +3385,16 @@ def _execute_local_transfer_job(conn, job, local_node_id):
             if not target:
                 raise RuntimeError("Illegal upload path")
             os.makedirs(os.path.dirname(target), exist_ok=True)
-            rows = conn.execute(
-                "SELECT chunk_data FROM transfer_chunks WHERE job_id=? ORDER BY chunk_index ASC",
-                (job_id,)
-            ).fetchall()
+            total_chunks = max(1, int(job.get('total_chunks') or 1))
             sha256 = hashlib.sha256()
             written = 0
             with open(target, 'wb') as out_f:
-                for r in rows:
-                    data = bytes(r['chunk_data'])
-                    out_f.write(data)
-                    sha256.update(data)
-                    written += len(data)
+                for idx in range(total_chunks):
+                    data = _read_relay_chunk(conn, job_id, idx, delete=True)
+                    if data is not None:
+                        out_f.write(data)
+                        sha256.update(data)
+                        written += len(data)
             fhash = sha256.hexdigest()
             ftype = get_file_type(job['original_name'])
             conn.execute('''
@@ -3281,15 +3404,16 @@ def _execute_local_transfer_job(conn, job, local_node_id):
                 job['cloud_name'], job['username'], job['device_id'],
                 os.path.basename(rel_path), job['original_name'], rel_path, written, ftype, fhash
             ))
-            conn.execute("DELETE FROM transfer_chunks WHERE job_id=?", (job_id,))
+            _purge_relay_job(conn, job_id)
             conn.execute("UPDATE transfer_jobs SET status='COMPLETED', updated_at_ts=? WHERE job_id=?", (now_ts, job_id))
             conn.commit()
+            _STATUS_WAKE_EVENT.set()
             return
 
         if job_type == 'DOWNLOAD':
             target = resolve_safe_node_path(storage_root, rel_path)
             if not target or not os.path.exists(target):
-                raise RuntimeError("File not found on pendrive")
+                raise RuntimeError("File not found on storage")
             total_size = os.path.getsize(target)
             idx = 0
             with open(target, 'rb') as in_f:
@@ -3297,10 +3421,7 @@ def _execute_local_transfer_job(conn, job, local_node_id):
                     chunk = in_f.read(RELAY_CHUNK_SIZE)
                     if not chunk and idx > 0:
                         break
-                    conn.execute(
-                        "INSERT INTO transfer_chunks (job_id, chunk_index, chunk_data) VALUES (?, ?, ?)",
-                        (job_id, idx, psycopg2.Binary(chunk) if not USE_SQLITE else chunk)
-                    )
+                    _write_relay_chunk(conn, job_id, idx, chunk, update_job_count=False)
                     idx += 1
                     if total_size == 0:
                         break
@@ -3309,12 +3430,14 @@ def _execute_local_transfer_job(conn, job, local_node_id):
                 (idx, total_size, idx, time.time(), job_id)
             )
             conn.commit()
+            _STATUS_WAKE_EVENT.set()
             return
     except Exception as e:
         conn.rollback()
-        conn.execute("DELETE FROM transfer_chunks WHERE job_id=?", (job_id,))
+        _purge_relay_job(conn, job_id)
         conn.execute("UPDATE transfer_jobs SET status='FAILED', error_message=?, updated_at_ts=? WHERE job_id=?", (str(e), time.time(), job_id))
         conn.commit()
+        _STATUS_WAKE_EVENT.set()
 
 
 def start_local_pendrive_worker():

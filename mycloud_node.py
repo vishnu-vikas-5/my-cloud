@@ -377,45 +377,54 @@ class PendriveRelayNode:
                     raise RuntimeError("Illegal target path")
                 os.makedirs(os.path.dirname(target), exist_ok=True)
                 total_chunks = max(1, int(job.get('total_chunks', 1)))
-                sha256 = hashlib.sha256()
-                total_written = 0
+                total_size = int(job.get('total_size', 0))
+                chunk_stride = int(job.get('chunk_size') or RELAY_CHUNK_SIZE)
+                part_path = target + '.part'
+                file_lock = threading.Lock()
 
-                def _fetch_chunk(c_idx):
+                with open(part_path, 'wb') as pf:
+                    if total_size > 0:
+                        pf.seek(total_size - 1)
+                        pf.write(b'\x00')
+
+                def _fetch_and_write(c_idx):
                     cr = self.session.get(
                         f"{self.server_url}/api/node/job/{job_id}/chunk/{c_idx}",
                         headers=self.auth_headers(),
-                        timeout=30
+                        timeout=60
                     )
                     if cr.status_code != 200:
                         raise RuntimeError(f"Failed fetching chunk {c_idx}: {cr.status_code}")
-                    return c_idx, cr.content
+                    data = cr.content
+                    with file_lock:
+                        with open(part_path, 'r+b') as pf:
+                            pf.seek(c_idx * chunk_stride)
+                            pf.write(data)
+                    return len(data)
 
                 if total_chunks == 1:
-                    _, data = _fetch_chunk(0)
-                    with open(target, 'wb') as out_f:
-                        out_f.write(data)
-                    sha256.update(data)
-                    total_written = len(data)
+                    total_written = _fetch_and_write(0)
                 else:
-                    buf = {}
-                    with ThreadPoolExecutor(max_workers=min(3, total_chunks)) as pool:
-                        for c_idx, data in pool.map(_fetch_chunk, range(total_chunks)):
-                            buf[c_idx] = data
-                    with open(target, 'wb') as out_f:
-                        for c_idx in range(total_chunks):
-                            data = buf[c_idx]
-                            out_f.write(data)
-                            sha256.update(data)
-                            total_written += len(data)
+                    total_written = 0
+                    with ThreadPoolExecutor(max_workers=min(4, total_chunks)) as pool:
+                        for nbytes in pool.map(_fetch_and_write, range(total_chunks)):
+                            total_written += nbytes
+
+                if os.path.getsize(part_path) != total_written:
+                    with open(part_path, 'r+b') as pf:
+                        pf.truncate(total_written)
+
+                sha256_hash = compute_sha256(part_path)
+                os.replace(part_path, target)
                 self.session.post(
                     f"{self.server_url}/api/node/job/{job_id}/complete",
                     headers=self.auth_headers(),
                     json={
                         "size": total_written,
-                        "hash": sha256.hexdigest(),
+                        "hash": sha256_hash,
                         "relative_path": rel_path
                     },
-                    timeout=15
+                    timeout=20
                 )
                 print(f"[Node] Saved to storage: {target} ({total_written} bytes)")
                 return
@@ -425,40 +434,36 @@ class PendriveRelayNode:
                 if not target or not os.path.exists(target):
                     raise RuntimeError(f"File missing on storage: {rel_path}")
                 total_size = os.path.getsize(target)
-                chunks_list = []
-                with open(target, 'rb') as in_f:
-                    while True:
-                        chunk = in_f.read(RELAY_CHUNK_SIZE)
-                        if not chunk and len(chunks_list) > 0:
-                            break
-                        chunks_list.append(chunk)
-                        if total_size == 0:
-                            break
+                chunk_stride = int(job.get('chunk_size') or RELAY_CHUNK_SIZE)
+                total_chunks = max(1, (total_size + chunk_stride - 1) // chunk_stride) if total_size > 0 else 1
+                read_lock = threading.Lock()
 
-                def _push_chunk(item):
-                    c_idx, c_bytes = item
+                def _read_and_push(c_idx):
+                    with read_lock:
+                        with open(target, 'rb') as in_f:
+                            in_f.seek(c_idx * chunk_stride)
+                            c_bytes = in_f.read(chunk_stride)
                     pr = self.session.post(
                         f"{self.server_url}/api/node/job/{job_id}/chunk?index={c_idx}",
                         headers={**self.auth_headers(), "Content-Type": "application/octet-stream"},
                         data=c_bytes,
-                        timeout=30
+                        timeout=60
                     )
                     if pr.status_code != 200:
                         raise RuntimeError(f"Failed pushing chunk {c_idx}: {pr.status_code}")
 
-                idx = len(chunks_list)
-                if idx == 1:
-                    _push_chunk((0, chunks_list[0]))
+                if total_chunks == 1:
+                    _read_and_push(0)
                 else:
-                    with ThreadPoolExecutor(max_workers=min(3, idx)) as pool:
-                        list(pool.map(_push_chunk, enumerate(chunks_list)))
+                    with ThreadPoolExecutor(max_workers=min(4, total_chunks)) as pool:
+                        list(pool.map(_read_and_push, range(total_chunks)))
                 self.session.post(
                     f"{self.server_url}/api/node/job/{job_id}/complete",
                     headers=self.auth_headers(),
-                    json={"total_chunks": idx, "total_size": total_size},
-                    timeout=15
+                    json={"total_chunks": total_chunks, "total_size": total_size},
+                    timeout=20
                 )
-                print(f"[Node] Streamed {total_size} bytes ({idx} chunks) from storage.")
+                print(f"[Node] Streamed {total_size} bytes ({total_chunks} chunks) from storage.")
                 return
 
         except Exception as e:
