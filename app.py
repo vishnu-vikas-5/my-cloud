@@ -40,14 +40,71 @@ try:
 except Exception:
     pass
 
+from collections import OrderedDict
+import urllib.parse
+
 DB_POOL = None
 IS_FROZEN = getattr(sys, 'frozen', False)
 IS_VERCEL = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
 IS_RENDER = bool(os.getenv("RENDER") or os.getenv("RENDER_EXTERNAL_URL"))
 IS_CLOUD_HOST = IS_VERCEL or IS_RENDER
 NODE_HEARTBEAT_TTL = 35.0
-RELAY_CHUNK_SIZE = 1024 * 1024  # 1 MB chunks (safely under Vercel's 4.5 MB payload limit)
+RELAY_CHUNK_SIZE = 1024 * 1024 if IS_VERCEL else 3 * 1024 * 1024  # 3 MB on Render/Desktop, 1 MB on Vercel
 JOB_EXPIRE_SECONDS = 900.0      # Purge transient relay chunks after 15 minutes
+
+# Fast in-memory transfer buffer & event signals (cuts relay latency and DB reads)
+_FAST_CHUNK_LOCK = threading.Lock()
+_FAST_CHUNK_BUFFER = OrderedDict()  # (job_id, chunk_index) -> (bytes, timestamp)
+_FAST_BUFFER_BYTES = 0
+_FAST_BUFFER_MAX_BYTES = 64 * 1024 * 1024
+_LOCAL_WORKER_WAKE = threading.Event()
+_NODE_POLL_EVENT = threading.Event()
+_STATUS_WAKE_EVENT = threading.Event()
+_LAST_CLEANUP_TS = 0.0
+
+
+def _cache_chunk_put(job_id, chunk_index, data):
+    global _FAST_BUFFER_BYTES
+    if not data or len(data) > 16 * 1024 * 1024:
+        return
+    key = (job_id, int(chunk_index))
+    with _FAST_CHUNK_LOCK:
+        old = _FAST_CHUNK_BUFFER.pop(key, None)
+        if old:
+            _FAST_BUFFER_BYTES -= len(old[0])
+        _FAST_CHUNK_BUFFER[key] = (data, time.time())
+        _FAST_BUFFER_BYTES += len(data)
+        while _FAST_BUFFER_BYTES > _FAST_BUFFER_MAX_BYTES and _FAST_CHUNK_BUFFER:
+            _, evicted = _FAST_CHUNK_BUFFER.popitem(last=False)
+            _FAST_BUFFER_BYTES -= len(evicted[0])
+
+
+def _cache_chunk_pop(job_id, chunk_index):
+    global _FAST_BUFFER_BYTES
+    key = (job_id, int(chunk_index))
+    with _FAST_CHUNK_LOCK:
+        item = _FAST_CHUNK_BUFFER.pop(key, None)
+        if item:
+            _FAST_BUFFER_BYTES -= len(item[0])
+            return item[0]
+    return None
+
+
+def _cache_job_purge(job_id):
+    global _FAST_BUFFER_BYTES
+    with _FAST_CHUNK_LOCK:
+        keys = [k for k in _FAST_CHUNK_BUFFER if k[0] == job_id]
+        for k in keys:
+            item = _FAST_CHUNK_BUFFER.pop(k, None)
+            if item:
+                _FAST_BUFFER_BYTES -= len(item[0])
+
+
+def _signal_transfer_wake(local_only=False):
+    _LOCAL_WORKER_WAKE.set()
+    _NODE_POLL_EVENT.set()
+    if not local_only:
+        _STATUS_WAKE_EVENT.set()
 
 
 def get_database_url():
@@ -758,10 +815,32 @@ def resolve_safe_node_path(storage_root, relative_path):
     return None
 
 
+def _format_free_space(path):
+    try:
+        probe = path if os.path.exists(path) else os.path.dirname(path)
+        if probe and os.path.exists(probe):
+            free_gb = shutil.disk_usage(probe).free / (1024 ** 3)
+            return f"{free_gb:.1f} GB free"
+    except Exception:
+        pass
+    return ""
+
+
 def list_usb_drives():
     if IS_CLOUD_HOST:
         return []
     drives = []
+    seen = set()
+
+    def _add_drive(path, label):
+        norm = os.path.abspath(os.path.expanduser(path))
+        if norm in seen:
+            return
+        seen.add(norm)
+        free_txt = _format_free_space(norm)
+        full_label = f"{label} · {free_txt}" if free_txt else label
+        drives.append({'path': norm, 'name': full_label})
+
     system = sys.platform
     if system == 'win32':
         import string
@@ -771,17 +850,26 @@ def list_usb_drives():
             if bitmask & 1:
                 drive_path = f"{letter}:\\"
                 drive_type = windll.kernel32.GetDriveTypeW(drive_path)
-                if drive_type in [2, 3] and letter != 'C':
-                    try:
-                        label_buf = bytearray(260)
-                        windll.kernel32.GetVolumeInformationW(
-                            drive_path, label_buf, len(label_buf), None, None, None, None, 0
-                        )
-                        label = label_buf.decode('utf-16').strip('\x00')
-                        name = f"{label} ({drive_path})" if label else f"Drive ({drive_path})"
-                    except Exception:
-                        name = f"Drive ({drive_path})"
-                    drives.append({'path': drive_path, 'name': name})
+                if drive_type in [2, 3]:
+                    if letter == 'C':
+                        c_folder = os.path.join(drive_path, 'MyCloudStorage')
+                        try:
+                            os.makedirs(c_folder, exist_ok=True)
+                        except Exception:
+                            pass
+                        _add_drive(c_folder, "Internal Disk (C:\\MyCloudStorage)")
+                    else:
+                        try:
+                            label_buf = bytearray(260)
+                            windll.kernel32.GetVolumeInformationW(
+                                drive_path, label_buf, len(label_buf), None, None, None, None, 0
+                            )
+                            label = label_buf.decode('utf-16').strip('\x00')
+                            kind = "Internal/Fixed" if drive_type == 3 else "USB/Removable"
+                            name = f"{label} ({drive_path} · {kind})" if label else f"Drive ({drive_path} · {kind})"
+                        except Exception:
+                            name = f"Drive ({drive_path})"
+                        _add_drive(drive_path, name)
             bitmask >>= 1
     elif system == 'darwin':
         if os.path.exists('/Volumes'):
@@ -789,7 +877,7 @@ def list_usb_drives():
                 path = os.path.join('/Volumes', item)
                 if os.path.isdir(path) and not os.path.islink(path) and not item.startswith('.'):
                     if item.lower() not in ['macintosh hd', 'preboot', 'recovery', 'vm']:
-                        drives.append({'path': path, 'name': f"{item} (USB/External)"})
+                        _add_drive(path, f"{item} (USB/External)")
     else:
         try:
             username = getpass.getuser()
@@ -802,9 +890,23 @@ def list_usb_drives():
                     for item in os.listdir(base_path):
                         path = os.path.join(base_path, item)
                         if os.path.isdir(path) and not item.startswith('.'):
-                            drives.append({'path': path, 'name': f"{item} (Removable)"})
+                            _add_drive(path, f"{item} (USB/Removable)")
                 except Exception:
                     pass
+
+    # Always offer Internal Disk storage folders on every OS
+    internal_home = os.path.expanduser('~/MyCloudClouds')
+    try:
+        os.makedirs(internal_home, exist_ok=True)
+    except Exception:
+        pass
+    if is_local_path_writable(internal_home):
+        _add_drive(internal_home, f"Internal Disk ({internal_home})")
+
+    internal_docs = os.path.expanduser('~/Documents/MyCloud')
+    if os.path.exists(os.path.expanduser('~/Documents')) and is_local_path_writable(internal_docs):
+        _add_drive(internal_docs, f"Internal Disk — Documents ({internal_docs})")
+
     return drives
 
 
@@ -1282,15 +1384,16 @@ def create_cloud():
     data = request.json or {}
     name = data.get('name', '').strip()
     password = data.get('password', '')
-    path = data.get('storage_path', '').strip()
+    raw_path = data.get('storage_path', '').strip()
     limit = int(data.get('limit_gb', 100))
 
-    if not name or not password or not path:
+    if not name or not password or not raw_path or raw_path == 'Distributed Pendrive Nodes':
         return jsonify({'success': False, 'message': 'All fields required'}), 400
 
+    path = os.path.expanduser(raw_path) if not IS_CLOUD_HOST else raw_path
     folder_name = name.replace(' ', '_')
     full_path = os.path.join(path, folder_name) if '\\' not in path else path.rstrip('\\') + '\\' + folder_name
-    local_ok = not IS_CLOUD_HOST and os.path.exists(path)
+    local_ok = not IS_CLOUD_HOST and is_local_path_writable(path)
 
     conn = get_db()
     node_id = None
@@ -1795,6 +1898,78 @@ def _resolve_upload_destination(conn, username, requested_cloud=None, requested_
     }, None
 
 
+@app.route('/api/transfers/upload/fast', methods=['POST'])
+def fast_single_upload():
+    username = session.get('user')
+    if not username:
+        return jsonify({'error': 'Unauthorized'}), 401
+
+    raw_hdr = request.headers.get('X-Filename', '')
+    original_name = urllib.parse.unquote(raw_hdr) if raw_hdr else (request.args.get('filename') or 'file')
+    requested_cloud = request.args.get('cloud_name') or request.headers.get('X-Cloud-Name') or None
+    requested_device_id = request.args.get('device_id') or None
+    payload = request.get_data()
+    if payload is None:
+        return jsonify({'success': False, 'message': 'Empty upload payload'}), 400
+
+    conn = get_db()
+    dest, err = _resolve_upload_destination(conn, username, requested_cloud, requested_device_id)
+    if err:
+        conn.close()
+        return jsonify({'success': False, 'message': err}), 400
+
+    safe_name = secure_filename(original_name) or f"file_{secrets.token_hex(4)}"
+    unique_prefix = secrets.token_hex(4)
+    stored_name = f"{unique_prefix}_{safe_name}"
+    rel_path = f"{dest['user_subfolder']}/{stored_name}" if dest['user_subfolder'] else stored_name
+
+    # Fast local/desktop bypass: write straight to disk/USB with zero relay chunks table overhead
+    if dest['is_local']:
+        target_path = resolve_safe_node_path(dest['storage_root'], rel_path)
+        if not target_path:
+            conn.close()
+            return jsonify({'success': False, 'message': 'Invalid storage path'}), 400
+        os.makedirs(os.path.dirname(target_path), exist_ok=True)
+        with open(target_path, 'wb') as out_f:
+            out_f.write(payload)
+        fhash = hashlib.sha256(payload).hexdigest()
+        total_written = len(payload)
+        ftype = get_file_type(original_name)
+        conn.execute('''
+            INSERT INTO files (cloud_name, uploaded_by, device_id, filename, original_name, relative_path, size, file_type, hash)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            dest['cloud_name'], username, dest['device_id'],
+            stored_name, original_name, rel_path, total_written, ftype, fhash
+        ))
+        conn.commit()
+        conn.close()
+        return jsonify({'success': True, 'status': 'COMPLETED', 'original_name': original_name, 'direct_local': True})
+
+    # Remote cloud relay: single atomic job + chunk 0 INSERT -> wakes laptop node immediately
+    job_id = f"JOB-{secrets.token_hex(8).upper()}"
+    now_ts = time.time()
+    conn.execute('''
+        INSERT INTO transfer_jobs (
+            job_id, job_type, target_node_id, cloud_name, device_id, username,
+            storage_root, relative_path, original_name, total_size, total_chunks,
+            uploaded_chunks, status, created_at_ts, updated_at_ts
+        ) VALUES (?, 'UPLOAD', ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, 'PENDING', ?, ?)
+    ''', (
+        job_id, dest['target_node_id'], dest['cloud_name'], dest['device_id'], username,
+        dest['storage_root'], rel_path, original_name, len(payload), now_ts, now_ts
+    ))
+    conn.execute(
+        "INSERT INTO transfer_chunks (job_id, chunk_index, chunk_data) VALUES (?, 0, ?)",
+        (job_id, psycopg2.Binary(payload) if not USE_SQLITE else payload)
+    )
+    conn.commit()
+    conn.close()
+    _cache_chunk_put(job_id, 0, payload)
+    _signal_transfer_wake(local_only=True)
+    return jsonify({'success': True, 'status': 'PENDING', 'job_id': job_id, 'is_local': False})
+
+
 @app.route('/api/transfers/upload/init', methods=['POST'])
 def init_chunked_upload():
     username = session.get('user')
@@ -1875,6 +2050,7 @@ def upload_transfer_chunk(job_id):
         )
     conn.commit()
     conn.close()
+    _cache_chunk_put(job_id, chunk_index, chunk_bytes)
     return jsonify({'success': True, 'chunk_index': chunk_index})
 
 
@@ -1898,18 +2074,28 @@ def finalize_chunked_upload(job_id):
             conn.close()
             return jsonify({'success': False, 'message': 'Invalid storage path'}), 400
         os.makedirs(os.path.dirname(target_path), exist_ok=True)
-        rows = conn.execute(
-            "SELECT chunk_data FROM transfer_chunks WHERE job_id=? ORDER BY chunk_index ASC",
-            (job_id,)
-        ).fetchall()
+        total_chunks = max(1, int(job.get('total_chunks') or 1))
         sha256 = hashlib.sha256()
         total_written = 0
-        with open(target_path, 'wb') as out_f:
-            for r in rows:
-                data = bytes(r['chunk_data'])
-                out_f.write(data)
-                sha256.update(data)
-                total_written += len(data)
+        # Prefer RAM buffer if all chunks are present in memory; fallback to DB rows for anything missing
+        mem_chunks = [_cache_chunk_pop(job_id, i) for i in range(total_chunks)]
+        if all(c is not None for c in mem_chunks):
+            with open(target_path, 'wb') as out_f:
+                for data in mem_chunks:
+                    out_f.write(data)
+                    sha256.update(data)
+                    total_written += len(data)
+        else:
+            rows = conn.execute(
+                "SELECT chunk_data FROM transfer_chunks WHERE job_id=? ORDER BY chunk_index ASC",
+                (job_id,)
+            ).fetchall()
+            with open(target_path, 'wb') as out_f:
+                for r in rows:
+                    data = bytes(r['chunk_data'])
+                    out_f.write(data)
+                    sha256.update(data)
+                    total_written += len(data)
         fhash = sha256.hexdigest()
         ftype = get_file_type(job['original_name'])
         conn.execute('''
@@ -1924,12 +2110,14 @@ def finalize_chunked_upload(job_id):
         conn.execute("UPDATE transfer_jobs SET status='COMPLETED', updated_at_ts=? WHERE job_id=?", (time.time(), job_id))
         conn.commit()
         conn.close()
+        _cache_job_purge(job_id)
         return jsonify({'success': True, 'status': 'COMPLETED', 'original_name': job['original_name']})
 
     # Remote pendrive node: mark job PENDING so the active pendrive agent pulls chunks and writes to pendrive
     conn.execute("UPDATE transfer_jobs SET status='PENDING', updated_at_ts=? WHERE job_id=?", (time.time(), job_id))
     conn.commit()
     conn.close()
+    _signal_transfer_wake(local_only=True)
     return jsonify({'success': True, 'status': 'PENDING', 'job_id': job_id})
 
 
@@ -1940,39 +2128,50 @@ def get_transfer_status(job_id):
     if not username and not admin:
         return jsonify({'error': 'Unauthorized'}), 401
 
-    conn = get_db()
-    job = conn.execute("SELECT * FROM transfer_jobs WHERE job_id=?", (job_id,)).fetchone()
-    if not job:
-        conn.close()
-        return jsonify({'error': 'Job not found'}), 404
+    wait_sec = min(3.0, max(0.0, float(request.args.get('wait', 0) or 0)))
+    deadline = time.time() + wait_sec
 
-    if username and job['username'] != username:
-        # Allow shared file downloaders too
-        has_share = False
-        if job.get('file_id'):
-            s = conn.execute("SELECT id FROM shares WHERE file_id=? AND shared_with_username=?", (job['file_id'], username)).fetchone()
-            has_share = bool(s)
-        if not has_share:
+    while True:
+        conn = get_db()
+        job = conn.execute("SELECT * FROM transfer_jobs WHERE job_id=?", (job_id,)).fetchone()
+        if not job:
             conn.close()
-            return jsonify({'error': 'Forbidden'}), 403
+            return jsonify({'error': 'Job not found'}), 404
 
-    chunk_rows = conn.execute(
-        "SELECT chunk_index FROM transfer_chunks WHERE job_id=? ORDER BY chunk_index ASC",
-        (job_id,)
-    ).fetchall()
-    available_chunks = [r['chunk_index'] for r in chunk_rows]
-    conn.close()
-    return jsonify({
-        'job_id': job['job_id'],
-        'job_type': job['job_type'],
-        'status': job['status'],
-        'total_chunks': job['total_chunks'],
-        'uploaded_chunks': job['uploaded_chunks'],
-        'total_size': job['total_size'],
-        'original_name': job['original_name'],
-        'available_chunks': available_chunks,
-        'error_message': job.get('error_message')
-    })
+        if username and job['username'] != username:
+            has_share = False
+            if job.get('file_id'):
+                s = conn.execute("SELECT id FROM shares WHERE file_id=? AND shared_with_username=?", (job['file_id'], username)).fetchone()
+                has_share = bool(s)
+            if not has_share:
+                conn.close()
+                return jsonify({'error': 'Forbidden'}), 403
+
+        chunk_rows = conn.execute(
+            "SELECT chunk_index FROM transfer_chunks WHERE job_id=? ORDER BY chunk_index ASC",
+            (job_id,)
+        ).fetchall()
+        available_chunks = [r['chunk_index'] for r in chunk_rows]
+        conn.close()
+
+        done_or_ready = (
+            job['status'] in ('COMPLETED', 'FAILED')
+            or (job['job_type'] == 'DOWNLOAD' and len(available_chunks) > 0)
+        )
+        if done_or_ready or time.time() >= deadline:
+            return jsonify({
+                'job_id': job['job_id'],
+                'job_type': job['job_type'],
+                'status': job['status'],
+                'total_chunks': job['total_chunks'],
+                'uploaded_chunks': job['uploaded_chunks'],
+                'total_size': job['total_size'],
+                'original_name': job['original_name'],
+                'available_chunks': available_chunks,
+                'error_message': job.get('error_message')
+            })
+        _STATUS_WAKE_EVENT.wait(timeout=0.14)
+        _STATUS_WAKE_EVENT.clear()
 
 
 @app.route('/api/transfers/<job_id>/chunk/<int:chunk_index>', methods=['GET'])
@@ -1994,6 +2193,13 @@ def download_transfer_chunk(job_id, chunk_index):
         if not s:
             conn.close()
             return jsonify({'error': 'Forbidden'}), 403
+
+    cached = _cache_chunk_pop(job_id, chunk_index)
+    if cached is not None:
+        conn.execute("DELETE FROM transfer_chunks WHERE job_id=? AND chunk_index=?", (job_id, chunk_index))
+        conn.commit()
+        conn.close()
+        return Response(cached, mimetype='application/octet-stream')
 
     row = conn.execute(
         "SELECT chunk_data FROM transfer_chunks WHERE job_id=? AND chunk_index=?",
@@ -2021,6 +2227,7 @@ def ack_transfer_complete(job_id):
     conn.execute("UPDATE transfer_jobs SET status='COMPLETED', updated_at_ts=? WHERE job_id=?", (time.time(), job_id))
     conn.commit()
     conn.close()
+    _cache_job_purge(job_id)
     return jsonify({'success': True})
 
 
@@ -2340,6 +2547,7 @@ def init_download_file(file_id):
     ))
     conn.commit()
     conn.close()
+    _signal_transfer_wake(local_only=True)
 
     return jsonify({
         'success': True,
@@ -2347,7 +2555,8 @@ def init_download_file(file_id):
         'job_id': job_id,
         'original_name': f['original_name'],
         'total_size': int(f['size']),
-        'total_chunks': total_chunks
+        'total_chunks': total_chunks,
+        'chunk_size': RELAY_CHUNK_SIZE
     })
 
 
@@ -2628,7 +2837,8 @@ def node_auth():
         'success': True,
         'node_id': node_id,
         'token': token,
-        'clouds': clouds
+        'clouds': clouds,
+        'chunk_size': RELAY_CHUNK_SIZE
     })
 
 
@@ -2680,6 +2890,7 @@ def node_heartbeat():
 
 @app.route('/api/node/poll', methods=['GET'])
 def node_poll_jobs():
+    global _LAST_CLEANUP_TS
     auth = get_node_auth()
     if not auth:
         return jsonify({'error': 'Unauthorized node token'}), 401
@@ -2687,47 +2898,56 @@ def node_poll_jobs():
     node_id = auth['node_id']
     username = auth['username']
     mode = auth['owner_type']
-    conn = get_db()
-    cleanup_expired_transfers(conn)
+    wait_sec = min(4.0, max(0.0, float(request.args.get('wait', 0) or 0)))
+    deadline = time.time() + wait_sec
 
-    # Determine which clouds / devices this node is allowed to serve
-    node_row = conn.execute("SELECT active_clouds FROM nodes WHERE node_id=?", (node_id,)).fetchone()
-    active_clouds = []
-    if node_row:
-        try:
-            active_clouds = json.loads(node_row['active_clouds'] or '[]')
-        except Exception:
-            active_clouds = []
+    while True:
+        conn = get_db()
+        now_t = time.time()
+        if now_t - _LAST_CLEANUP_TS > 60.0:
+            _LAST_CLEANUP_TS = now_t
+            cleanup_expired_transfers(conn)
 
-    pending_jobs = conn.execute(
-        "SELECT * FROM transfer_jobs WHERE status='PENDING' ORDER BY created_at_ts ASC LIMIT 10"
-    ).fetchall()
+        node_row = conn.execute("SELECT active_clouds FROM nodes WHERE node_id=?", (node_id,)).fetchone()
+        active_clouds = []
+        if node_row:
+            try:
+                active_clouds = json.loads(node_row['active_clouds'] or '[]')
+            except Exception:
+                active_clouds = []
 
-    chosen = None
-    for j in pending_jobs:
-        if j.get('target_node_id') == node_id:
-            chosen = j
-            break
-        if mode == 'admin' and j.get('cloud_name') in active_clouds:
-            chosen = j
-            break
-        if mode == 'user' and j.get('username') == username and (not j.get('target_node_id') or j.get('target_node_id') == node_id) and j.get('device_id') == node_id:
-            chosen = j
-            break
+        pending_jobs = conn.execute(
+            "SELECT * FROM transfer_jobs WHERE status='PENDING' ORDER BY created_at_ts ASC LIMIT 10"
+        ).fetchall()
 
-    if not chosen:
+        chosen = None
+        for j in pending_jobs:
+            if j.get('target_node_id') == node_id:
+                chosen = j
+                break
+            if mode == 'admin' and j.get('cloud_name') in active_clouds:
+                chosen = j
+                break
+            if mode == 'user' and j.get('username') == username and (not j.get('target_node_id') or j.get('target_node_id') == node_id) and j.get('device_id') == node_id:
+                chosen = j
+                break
+
+        if chosen:
+            conn.execute(
+                "UPDATE transfer_jobs SET status='IN_PROGRESS', target_node_id=?, updated_at_ts=? WHERE job_id=? AND status='PENDING'",
+                (node_id, time.time(), chosen['job_id'])
+            )
+            conn.commit()
+            job_dict = dict(chosen)
+            job_dict['status'] = 'IN_PROGRESS'
+            conn.close()
+            return jsonify({'job': job_dict})
+
         conn.close()
-        return jsonify({'job': None})
-
-    conn.execute(
-        "UPDATE transfer_jobs SET status='IN_PROGRESS', target_node_id=?, updated_at_ts=? WHERE job_id=? AND status='PENDING'",
-        (node_id, time.time(), chosen['job_id'])
-    )
-    conn.commit()
-    job_dict = dict(chosen)
-    job_dict['status'] = 'IN_PROGRESS'
-    conn.close()
-    return jsonify({'job': job_dict})
+        if time.time() >= deadline:
+            return jsonify({'job': None})
+        _NODE_POLL_EVENT.wait(timeout=0.2)
+        _NODE_POLL_EVENT.clear()
 
 
 @app.route('/api/node/job/<job_id>/chunk/<int:chunk_index>', methods=['GET'])
@@ -2741,6 +2961,11 @@ def node_fetch_upload_chunk(job_id, chunk_index):
     if not job or (job.get('target_node_id') and job['target_node_id'] != auth['node_id']):
         conn.close()
         return jsonify({'error': 'Forbidden'}), 403
+
+    cached = _cache_chunk_pop(job_id, chunk_index)
+    if cached is not None:
+        conn.close()
+        return Response(cached, mimetype='application/octet-stream')
 
     row = conn.execute(
         "SELECT chunk_data FROM transfer_chunks WHERE job_id=? AND chunk_index=?",
@@ -2781,6 +3006,8 @@ def node_push_download_chunk(job_id):
         )
     conn.commit()
     conn.close()
+    _cache_chunk_put(job_id, chunk_index, chunk_bytes)
+    _STATUS_WAKE_EVENT.set()
     return jsonify({'success': True, 'chunk_index': chunk_index})
 
 
@@ -2812,6 +3039,7 @@ def node_complete_job(job_id):
         ))
         conn.execute("DELETE FROM transfer_chunks WHERE job_id=?", (job_id,))
         conn.execute("UPDATE transfer_jobs SET status='COMPLETED', updated_at_ts=? WHERE job_id=?", (now_ts, job_id))
+        _cache_job_purge(job_id)
     elif job['job_type'] == 'DOWNLOAD':
         total_chunks = int(data.get('total_chunks', job['total_chunks']))
         total_size = int(data.get('total_size', job['total_size']))
@@ -2829,6 +3057,7 @@ def node_complete_job(job_id):
 
     conn.commit()
     conn.close()
+    _STATUS_WAKE_EVENT.set()
     return jsonify({'success': True})
 
 
@@ -3005,9 +3234,13 @@ def _execute_local_transfer_job(conn, job, local_node_id):
         if job_type == 'CREATE_CLOUD_DIR':
             if not storage_root:
                 raise RuntimeError("Missing storage path")
+            storage_root = os.path.expanduser(storage_root)
             parent = os.path.dirname(storage_root)
-            if not os.path.exists(parent):
-                raise RuntimeError(f"Pendrive path not found on this machine: {parent}")
+            is_unmounted_usb = (
+                parent.startswith('/Volumes/') or parent.startswith('/media/') or parent.startswith('/run/media/')
+            ) and not os.path.exists(parent)
+            if is_unmounted_usb:
+                raise RuntimeError(f"External drive not mounted on this machine: {parent}")
             os.makedirs(storage_root, exist_ok=True)
             conn.execute("UPDATE clouds SET status='ONLINE', node_id=?, last_seen_ts=? WHERE name=?", (local_node_id, now_ts, job['cloud_name']))
             conn.execute("UPDATE transfer_jobs SET status='COMPLETED', updated_at_ts=? WHERE job_id=?", (now_ts, job_id))
@@ -3122,8 +3355,11 @@ def start_local_pendrive_worker():
                         elif c.get('node_id') == local_node_id and c.get('status') != 'OFFLINE':
                             conn.execute("UPDATE clouds SET status='OFFLINE' WHERE name=?", (c['name'],))
 
-                    # Ensure a node row exists for admins with active local clouds
-                    for admin_user, c_names in active_clouds_by_admin.items():
+                    # Ensure a node row exists for every admin so Render Scan Drives sees internal disk & USBs
+                    all_admins = conn.execute("SELECT username FROM admins").fetchall()
+                    admin_names = {a['username'] for a in all_admins} | set(active_clouds_by_admin.keys())
+                    for admin_user in admin_names:
+                        c_names = active_clouds_by_admin.get(admin_user, [])
                         nid = f"{local_node_id}-{admin_user}"
                         existing = conn.execute("SELECT node_id FROM nodes WHERE node_id=?", (nid,)).fetchone()
                         if existing:
@@ -3158,7 +3394,8 @@ def start_local_pendrive_worker():
                 conn.close()
             except Exception as e:
                 print(f"[LocalPendriveWorker] {e}")
-            time.sleep(1.5)
+            _LOCAL_WORKER_WAKE.wait(timeout=1.5)
+            _LOCAL_WORKER_WAKE.clear()
 
     t = threading.Thread(target=worker_loop, daemon=True)
     t.start()

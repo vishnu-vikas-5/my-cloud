@@ -3775,11 +3775,11 @@
           </div>
           <div style="margin-bottom:10px;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-              <label style="margin-bottom:0;">Storage Path (USB Drive)</label>
+              <label style="margin-bottom:0;">Storage Location (Internal Disk or USB Drive)</label>
               <button class="btn btn-sm btn-purple" type="button" onclick="refreshUSBDrives()"
                 style="padding: 4px 10px; font-size: 11px; display:inline-flex; align-items:center; gap:5px;">
                 <svg class="svg-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
-                Scan USBs
+                Scan Drives
               </button>
             </div>
             <div style="display:flex;gap:8px;margin-bottom:6px;">
@@ -3787,10 +3787,10 @@
                 <option value="custom">Custom Path...</option>
               </select>
             </div>
-            <input id="cc-path" placeholder="Windows: D:\  or  Linux/Mac: /media/yourname/pendrive"
+            <input id="cc-path" placeholder="Windows: C:\MyCloudStorage or D:\  |  Mac/Linux: ~/MyCloudClouds or /Volumes/USB"
               style="margin-top:4px;" />
             <p class="text-caption" style="margin-top:3px;">
-              The app will create a subfolder here for your cloud files.
+              Choose your computer's internal disk, an external USB pendrive, or enter any local folder path.
             </p>
           </div>
           <div style="margin-bottom:12px;">
@@ -4930,12 +4930,15 @@
       requestAnimationFrame(refreshLiquidTabBars);
     }
 
-    async function api(url, method = 'GET', body = null) {
-      const headers = { 'Content-Type': 'application/json' };
+    function authHeaders(extra = {}) {
+      const headers = { ...extra };
       const authToken = localStorage.getItem('mycloud-auth-token');
-      if (authToken) {
-        headers['X-MyCloud-Session'] = authToken;
-      }
+      if (authToken) headers['X-MyCloud-Session'] = authToken;
+      return headers;
+    }
+
+    async function api(url, method = 'GET', body = null) {
+      const headers = authHeaders({ 'Content-Type': 'application/json' });
       const opts = { method, headers, credentials: 'include' };
       if (body) opts.body = JSON.stringify(body);
       const res = await fetch(url, opts);
@@ -5411,12 +5414,12 @@
 
     async function refreshUSBDrives() {
       const select = document.getElementById('cc-usb-select');
-      select.innerHTML = '<option value="">Scanning USB drives...</option>';
+      select.innerHTML = '<option value="">Scanning storage drives...</option>';
 
       let defaultPath = "";
       try {
         const status = await api('/api/server/status');
-        if (status && status.storage_path) {
+        if (status && !status.is_cloud_host && status.storage_path && status.storage_path !== 'Distributed Pendrive Nodes') {
           defaultPath = status.storage_path;
         }
       } catch (err) { }
@@ -5424,19 +5427,19 @@
       try {
         const drives = await api('/api/admin/usb-drives') || [];
         let optionsHtml = '';
+        const added = new Set();
 
-        // Add default configured storage path if available
-        if (defaultPath) {
-          optionsHtml += `<option value="${defaultPath.replace(/"/g, '&quot;')}">Default Storage (${defaultPath})</option>`;
-        }
-
-        if (drives && Array.isArray(drives)) {
+        if (Array.isArray(drives)) {
           drives.forEach(d => {
-            // Avoid duplicate option if it matches default path
-            if (d.path !== defaultPath) {
+            if (d && d.path && !added.has(d.path)) {
+              added.add(d.path);
               optionsHtml += `<option value="${d.path.replace(/"/g, '&quot;')}">${d.name}</option>`;
             }
           });
+        }
+
+        if (defaultPath && !added.has(defaultPath)) {
+          optionsHtml += `<option value="${defaultPath.replace(/"/g, '&quot;')}">Default Storage (${defaultPath})</option>`;
         }
 
         optionsHtml += '<option value="custom">Custom Path...</option>';
@@ -5742,60 +5745,100 @@
       if (!files || !files.length) return;
       const fileList = Array.from(files);
       const uploadedNames = [];
-      const CHUNK_SIZE = 1024 * 1024; // 1 MB chunks (Vercel safe)
+      const fastSingleLimit = window.location.hostname.endsWith('.vercel.app') ? (950 * 1024) : (2.8 * 1024 * 1024);
+
+      async function waitForRelayComplete(jobId) {
+        const deadline = Date.now() + 45000;
+        while (Date.now() < deadline) {
+          const st = await api(`/api/transfers/${jobId}/status?wait=3`);
+          if (st && st.status === 'COMPLETED') return;
+          if (st && st.status === 'FAILED') throw new Error(st.error_message || 'Storage write failed');
+          await new Promise(r => setTimeout(r, 150));
+        }
+        throw new Error('Timed out waiting for storage confirmation');
+      }
 
       try {
         for (let fi = 0; fi < fileList.length; fi++) {
           const file = fileList[fi];
-          const totalChunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
-          setUploadProgress(0, `Preparing ${file.name} (${fi + 1}/${fileList.length})`, false);
+          setUploadProgress(12, `Uploading ${file.name} (${fi + 1}/${fileList.length})`, false);
 
+          // Fast single-request path for files under fastSingleLimit (zero multi-step overhead)
+          if (file.size <= fastSingleLimit) {
+            const fastResp = await fetch('/api/transfers/upload/fast', {
+              method: 'POST',
+              credentials: 'include',
+              headers: authHeaders({
+                'Content-Type': 'application/octet-stream',
+                'X-Filename': encodeURIComponent(file.name)
+              }),
+              body: file
+            });
+            const fastRes = await fastResp.json().catch(() => ({}));
+            if (!fastResp.ok || !fastRes.success) {
+              throw new Error((fastRes && (fastRes.message || fastRes.error)) || `Upload failed (${fastResp.status})`);
+            }
+            if (fastRes.status !== 'COMPLETED') {
+              setUploadProgress(92, `Saving ${file.name} to active storage...`, false);
+              await waitForRelayComplete(fastRes.job_id);
+            }
+            uploadedNames.push(file.name);
+            continue;
+          }
+
+          // Multi-chunk parallel upload for large files
+          const estChunkSize = window.location.hostname.endsWith('.vercel.app') ? (1024 * 1024) : (3 * 1024 * 1024);
           const initRes = await api('/api/transfers/upload/init', 'POST', {
             filename: file.name,
             total_size: file.size,
-            total_chunks: totalChunks
+            total_chunks: Math.max(1, Math.ceil(file.size / estChunkSize))
           });
           if (!initRes || !initRes.success) {
             throw new Error((initRes && initRes.message) || 'Unable to initialize upload');
           }
 
           const jobId = initRes.job_id;
-          for (let idx = 0; idx < totalChunks; idx++) {
-            const start = idx * CHUNK_SIZE;
-            const end = Math.min(file.size, start + CHUNK_SIZE);
-            const slice = file.slice(start, end);
-            const upRes = await fetch(`/api/transfers/${jobId}/chunk?index=${idx}`, {
-              method: 'POST',
-              credentials: 'include',
-              headers: { 'Content-Type': 'application/octet-stream' },
-              body: slice
-            });
-            if (!upRes.ok) throw new Error(`Chunk ${idx + 1} failed (${upRes.status})`);
-            const pct = Math.min(92, Math.round(((idx + 1) / totalChunks) * 90));
-            setUploadProgress(pct, `Uploading ${file.name}: ${pct}%`, false);
+          const serverChunkSize = initRes.chunk_size || estChunkSize;
+          const totalChunks = Math.max(1, Math.ceil(file.size / serverChunkSize));
+          let doneChunks = 0;
+          let nextIdx = 0;
+
+          async function uploadWorker() {
+            while (nextIdx < totalChunks) {
+              const idx = nextIdx++;
+              const start = idx * serverChunkSize;
+              const end = Math.min(file.size, start + serverChunkSize);
+              const slice = file.slice(start, end);
+              const upRes = await fetch(`/api/transfers/${jobId}/chunk?index=${idx}`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: authHeaders({ 'Content-Type': 'application/octet-stream' }),
+                body: slice
+              });
+              if (!upRes.ok) throw new Error(`Chunk ${idx + 1} failed (${upRes.status})`);
+              doneChunks++;
+              const pct = Math.min(92, Math.round((doneChunks / totalChunks) * 90));
+              setUploadProgress(pct, `Uploading ${file.name}: ${pct}%`, false);
+            }
           }
 
-          setUploadProgress(95, `Writing ${file.name} to pendrive...`, false);
+          const concurrency = Math.min(3, totalChunks);
+          await Promise.all(Array.from({ length: concurrency }, () => uploadWorker()));
+
+          setUploadProgress(95, `Writing ${file.name} to storage...`, false);
           const finRes = await api(`/api/transfers/${jobId}/finalize`, 'POST');
           if (!finRes || !finRes.success) {
             throw new Error((finRes && finRes.message) || 'Failed to finalize upload');
           }
 
           if (finRes.status !== 'COMPLETED') {
-            // Wait for active pendrive agent to confirm write to pendrive
-            const deadline = Date.now() + 45000;
-            while (Date.now() < deadline) {
-              await new Promise(r => setTimeout(r, 700));
-              const st = await api(`/api/transfers/${jobId}/status`);
-              if (st && st.status === 'COMPLETED') break;
-              if (st && st.status === 'FAILED') throw new Error(st.error_message || 'Pendrive write failed');
-            }
+            await waitForRelayComplete(jobId);
           }
           uploadedNames.push(file.name);
         }
 
         setUploadProgress(100, `Uploaded successfully: ${uploadedNames.join(', ')}`, false);
-        setTimeout(() => document.getElementById('upload-progress').classList.add('hidden'), 4200);
+        setTimeout(() => document.getElementById('upload-progress').classList.add('hidden'), 3200);
         loadUserFiles();
       } catch (err) {
         setUploadProgress(0, (err && err.message) || 'Upload failed', true);
@@ -6200,48 +6243,57 @@
       }
     }
 
+    async function pullRelayBlob(jobId, totalChunks, onProgress) {
+      const received = new Array(totalChunks);
+      let fetchedCount = 0;
+      const deadline = Date.now() + 90000;
+
+      while (fetchedCount < totalChunks) {
+        if (Date.now() > deadline) throw new Error('Timed out waiting for storage agent');
+        const st = await api(`/api/transfers/${jobId}/status?wait=3`);
+        if (!st || st.error) throw new Error((st && st.error) || 'Relay status error');
+        if (st.status === 'FAILED') throw new Error(st.error_message || 'Storage node failed to stream file');
+
+        const missingAvail = (st.available_chunks || []).filter(idx => received[idx] === undefined);
+        if (missingAvail.length > 0) {
+          let queueIdx = 0;
+          async function fetchChunkWorker() {
+            while (queueIdx < missingAvail.length) {
+              const cIdx = missingAvail[queueIdx++];
+              const cr = await fetch(`/api/transfers/${jobId}/chunk/${cIdx}`, {
+                credentials: 'include',
+                headers: authHeaders()
+              });
+              if (cr.ok) {
+                received[cIdx] = await cr.arrayBuffer();
+                fetchedCount++;
+                const pct = Math.min(99, Math.round((fetchedCount / totalChunks) * 100));
+                if (onProgress) onProgress(pct, `Streaming from storage: ${pct}%`);
+              }
+            }
+          }
+          const workers = Math.min(3, missingAvail.length);
+          await Promise.all(Array.from({ length: workers }, () => fetchChunkWorker()));
+        } else {
+          await new Promise(r => setTimeout(r, 140));
+        }
+      }
+
+      await api(`/api/transfers/${jobId}/ack`, 'POST').catch(() => null);
+      return new Blob(received);
+    }
+
     async function fetchFileViaRelay(fileId, onProgress) {
       const initRes = await api(`/api/user/files/${fileId}/download/init`, 'POST');
       if (!initRes || initRes.error) {
         throw new Error((initRes && initRes.error) || 'Failed to initialize download');
       }
       if (initRes.mode === 'direct') {
-        const resp = await fetch(initRes.url, { credentials: 'include' });
+        const resp = await fetch(initRes.url, { credentials: 'include', headers: authHeaders() });
         if (!resp.ok) throw new Error('Status ' + resp.status);
         return await resp.blob();
       }
-
-      const jobId = initRes.job_id;
-      const totalChunks = initRes.total_chunks || 1;
-      const received = new Array(totalChunks);
-      let fetchedCount = 0;
-      const deadline = Date.now() + 90000;
-
-      while (fetchedCount < totalChunks) {
-        if (Date.now() > deadline) throw new Error('Timed out waiting for pendrive agent');
-        const st = await api(`/api/transfers/${jobId}/status`);
-        if (!st || st.error) throw new Error((st && st.error) || 'Relay status error');
-        if (st.status === 'FAILED') throw new Error(st.error_message || 'Pendrive failed to stream file');
-
-        const avail = st.available_chunks || [];
-        let pulledAny = false;
-        for (const idx of avail) {
-          if (received[idx] !== undefined) continue;
-          const cr = await fetch(`/api/transfers/${jobId}/chunk/${idx}`, { credentials: 'include' });
-          if (cr.ok) {
-            received[idx] = await cr.arrayBuffer();
-            fetchedCount++;
-            pulledAny = true;
-            const pct = Math.min(99, Math.round((fetchedCount / totalChunks) * 100));
-            if (onProgress) onProgress(pct, `Fetching from pendrive: ${pct}%`);
-          }
-        }
-        if (fetchedCount >= totalChunks) break;
-        if (!pulledAny) await new Promise(r => setTimeout(r, 450));
-      }
-
-      await api(`/api/transfers/${jobId}/ack`, 'POST').catch(() => null);
-      return new Blob(received);
+      return await pullRelayBlob(initRes.job_id, initRes.total_chunks || 1, onProgress);
     }
 
     async function downloadFile(id, originalName) {
@@ -6275,7 +6327,7 @@
         }
 
         if (initRes.mode === 'direct') {
-          const response = await fetch(initRes.url, { credentials: 'include' });
+          const response = await fetch(initRes.url, { credentials: 'include', headers: authHeaders() });
           if (!response.ok) throw new Error('Status ' + response.status);
           const contentLength = response.headers.get('content-length');
           if (!contentLength) {
@@ -6302,39 +6354,8 @@
           return;
         }
 
-        // Zero-tunnel relay download from active pendrive
-        showDownloadProgress(5, 'Requesting file from active pendrive...');
-        const jobId = initRes.job_id;
-        const totalChunks = initRes.total_chunks || 1;
-        const received = new Array(totalChunks);
-        let fetchedCount = 0;
-        const deadline = Date.now() + 90000;
-
-        while (fetchedCount < totalChunks) {
-          if (Date.now() > deadline) throw new Error('Timed out waiting for pendrive agent');
-          const st = await api(`/api/transfers/${jobId}/status`);
-          if (!st || st.error) throw new Error((st && st.error) || 'Relay status error');
-          if (st.status === 'FAILED') throw new Error(st.error_message || 'Pendrive failed to stream file');
-
-          const avail = st.available_chunks || [];
-          let pulledAny = false;
-          for (const idx of avail) {
-            if (received[idx] !== undefined) continue;
-            const cr = await fetch(`/api/transfers/${jobId}/chunk/${idx}`, { credentials: 'include' });
-            if (cr.ok) {
-              received[idx] = await cr.arrayBuffer();
-              fetchedCount++;
-              pulledAny = true;
-              const pct = Math.min(99, Math.round((fetchedCount / totalChunks) * 100));
-              showDownloadProgress(pct, `Streaming from pendrive: ${pct}%`);
-            }
-          }
-          if (fetchedCount >= totalChunks) break;
-          if (!pulledAny) await new Promise(r => setTimeout(r, 450));
-        }
-
-        await api(`/api/transfers/${jobId}/ack`, 'POST').catch(() => null);
-        const blob = new Blob(received);
+        showDownloadProgress(5, 'Requesting file from storage...');
+        const blob = await pullRelayBlob(initRes.job_id, initRes.total_chunks || 1, (pct, msg) => showDownloadProgress(pct, msg));
         triggerBrowserDownload(blob, originalName);
         showDownloadProgress(100, 'Saved successfully!');
       } catch (err) {

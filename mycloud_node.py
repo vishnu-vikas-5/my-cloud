@@ -1,5 +1,6 @@
 import os
 import sys
+import shutil
 import time
 import json
 import socket
@@ -7,6 +8,7 @@ import hashlib
 import getpass
 import argparse
 import threading
+from concurrent.futures import ThreadPoolExecutor
 import requests
 from pathlib import Path
 
@@ -39,8 +41,30 @@ def load_or_create_node_id(key):
     return nid
 
 
+def _format_free_space(path):
+    try:
+        probe = path if os.path.exists(path) else os.path.dirname(path)
+        if probe and os.path.exists(probe):
+            free_gb = shutil.disk_usage(probe).free / (1024 ** 3)
+            return f"{free_gb:.1f} GB free"
+    except Exception:
+        pass
+    return ""
+
+
 def list_usb_drives():
     drives = []
+    seen = set()
+
+    def _add_drive(path, label):
+        norm = os.path.abspath(os.path.expanduser(path))
+        if norm in seen:
+            return
+        seen.add(norm)
+        free_txt = _format_free_space(norm)
+        full_label = f"{label} · {free_txt}" if free_txt else label
+        drives.append({'path': norm, 'name': full_label})
+
     system = sys.platform
     if system == 'win32':
         import string
@@ -50,17 +74,26 @@ def list_usb_drives():
             if bitmask & 1:
                 drive_path = f"{letter}:\\"
                 drive_type = windll.kernel32.GetDriveTypeW(drive_path)
-                if drive_type in [2, 3] and letter != 'C':
-                    try:
-                        label_buf = bytearray(260)
-                        windll.kernel32.GetVolumeInformationW(
-                            drive_path, label_buf, len(label_buf), None, None, None, None, 0
-                        )
-                        label = label_buf.decode('utf-16').strip('\x00')
-                        name = f"{label} ({drive_path})" if label else f"Drive ({drive_path})"
-                    except Exception:
-                        name = f"Drive ({drive_path})"
-                    drives.append({'path': drive_path, 'name': name})
+                if drive_type in [2, 3]:
+                    if letter == 'C':
+                        c_folder = os.path.join(drive_path, 'MyCloudStorage')
+                        try:
+                            os.makedirs(c_folder, exist_ok=True)
+                        except Exception:
+                            pass
+                        _add_drive(c_folder, "Internal Disk (C:\\MyCloudStorage)")
+                    else:
+                        try:
+                            label_buf = bytearray(260)
+                            windll.kernel32.GetVolumeInformationW(
+                                drive_path, label_buf, len(label_buf), None, None, None, None, 0
+                            )
+                            label = label_buf.decode('utf-16').strip('\x00')
+                            kind = "Internal/Fixed" if drive_type == 3 else "USB/Removable"
+                            name = f"{label} ({drive_path} · {kind})" if label else f"Drive ({drive_path} · {kind})"
+                        except Exception:
+                            name = f"Drive ({drive_path})"
+                        _add_drive(drive_path, name)
             bitmask >>= 1
     elif system == 'darwin':
         if os.path.exists('/Volumes'):
@@ -68,7 +101,7 @@ def list_usb_drives():
                 path = os.path.join('/Volumes', item)
                 if os.path.isdir(path) and not os.path.islink(path) and not item.startswith('.'):
                     if item.lower() not in ['macintosh hd', 'preboot', 'recovery', 'vm']:
-                        drives.append({'path': path, 'name': f"{item} (USB/External)"})
+                        _add_drive(path, f"{item} (USB/External)")
     else:
         try:
             user = getpass.getuser()
@@ -80,9 +113,23 @@ def list_usb_drives():
                     for item in os.listdir(base_path):
                         path = os.path.join(base_path, item)
                         if os.path.isdir(path) and not item.startswith('.'):
-                            drives.append({'path': path, 'name': f"{item} (Removable)"})
+                            _add_drive(path, f"{item} (Removable)")
                 except Exception:
                     pass
+
+    internal_home = os.path.expanduser('~/MyCloudClouds')
+    try:
+        os.makedirs(internal_home, exist_ok=True)
+    except Exception:
+        pass
+    if os.path.exists(internal_home) and os.access(internal_home, os.W_OK):
+        _add_drive(internal_home, f"Internal Disk ({internal_home})")
+
+    internal_docs = os.path.expanduser('~/Documents/MyCloud')
+    docs_root = os.path.expanduser('~/Documents')
+    if os.path.exists(docs_root) and os.access(docs_root, os.W_OK):
+        _add_drive(internal_docs, f"Internal Disk — Documents ({internal_docs})")
+
     return drives
 
 
@@ -179,6 +226,9 @@ class PendriveRelayNode:
         self.node_id = res['node_id']
         self.token = res['token']
         self.clouds = res.get('clouds', [])
+        if res.get('chunk_size'):
+            global RELAY_CHUNK_SIZE
+            RELAY_CHUNK_SIZE = int(res['chunk_size'])
         print(f"[Node] Connected to Central Hub: {self.server_url}")
         print(f"[Node] Node ID: {self.node_id} (mode={self.mode})")
         return True
@@ -289,9 +339,13 @@ class PendriveRelayNode:
 
         try:
             if jtype == 'CREATE_CLOUD_DIR':
+                storage_root = os.path.expanduser(storage_root)
                 parent = os.path.dirname(storage_root)
-                if not os.path.exists(parent):
-                    raise RuntimeError(f"Pendrive path not found on host: {parent}")
+                is_unmounted_usb = (
+                    parent.startswith('/Volumes/') or parent.startswith('/media/') or parent.startswith('/run/media/')
+                ) and not os.path.exists(parent)
+                if is_unmounted_usb:
+                    raise RuntimeError(f"External drive not mounted on host: {parent}")
                 os.makedirs(storage_root, exist_ok=True)
                 cloud_name = job.get('cloud_name')
                 if cloud_name and not any(c.get('name') == cloud_name for c in self.clouds):
@@ -325,19 +379,34 @@ class PendriveRelayNode:
                 total_chunks = max(1, int(job.get('total_chunks', 1)))
                 sha256 = hashlib.sha256()
                 total_written = 0
-                with open(target, 'wb') as out_f:
-                    for idx in range(total_chunks):
-                        cr = self.session.get(
-                            f"{self.server_url}/api/node/job/{job_id}/chunk/{idx}",
-                            headers=self.auth_headers(),
-                            timeout=30
-                        )
-                        if cr.status_code != 200:
-                            raise RuntimeError(f"Failed fetching chunk {idx}: {cr.status_code}")
-                        data = cr.content
+
+                def _fetch_chunk(c_idx):
+                    cr = self.session.get(
+                        f"{self.server_url}/api/node/job/{job_id}/chunk/{c_idx}",
+                        headers=self.auth_headers(),
+                        timeout=30
+                    )
+                    if cr.status_code != 200:
+                        raise RuntimeError(f"Failed fetching chunk {c_idx}: {cr.status_code}")
+                    return c_idx, cr.content
+
+                if total_chunks == 1:
+                    _, data = _fetch_chunk(0)
+                    with open(target, 'wb') as out_f:
                         out_f.write(data)
-                        sha256.update(data)
-                        total_written += len(data)
+                    sha256.update(data)
+                    total_written = len(data)
+                else:
+                    buf = {}
+                    with ThreadPoolExecutor(max_workers=min(3, total_chunks)) as pool:
+                        for c_idx, data in pool.map(_fetch_chunk, range(total_chunks)):
+                            buf[c_idx] = data
+                    with open(target, 'wb') as out_f:
+                        for c_idx in range(total_chunks):
+                            data = buf[c_idx]
+                            out_f.write(data)
+                            sha256.update(data)
+                            total_written += len(data)
                 self.session.post(
                     f"{self.server_url}/api/node/job/{job_id}/complete",
                     headers=self.auth_headers(),
@@ -348,38 +417,48 @@ class PendriveRelayNode:
                     },
                     timeout=15
                 )
-                print(f"[Node] Saved to pendrive: {target} ({total_written} bytes)")
+                print(f"[Node] Saved to storage: {target} ({total_written} bytes)")
                 return
 
             if jtype == 'DOWNLOAD':
                 target = resolve_safe_path(storage_root, rel_path)
                 if not target or not os.path.exists(target):
-                    raise RuntimeError(f"File missing on pendrive: {rel_path}")
+                    raise RuntimeError(f"File missing on storage: {rel_path}")
                 total_size = os.path.getsize(target)
-                idx = 0
+                chunks_list = []
                 with open(target, 'rb') as in_f:
                     while True:
                         chunk = in_f.read(RELAY_CHUNK_SIZE)
-                        if not chunk and idx > 0:
+                        if not chunk and len(chunks_list) > 0:
                             break
-                        pr = self.session.post(
-                            f"{self.server_url}/api/node/job/{job_id}/chunk?index={idx}",
-                            headers={**self.auth_headers(), "Content-Type": "application/octet-stream"},
-                            data=chunk,
-                            timeout=30
-                        )
-                        if pr.status_code != 200:
-                            raise RuntimeError(f"Failed pushing chunk {idx}: {pr.status_code}")
-                        idx += 1
+                        chunks_list.append(chunk)
                         if total_size == 0:
                             break
+
+                def _push_chunk(item):
+                    c_idx, c_bytes = item
+                    pr = self.session.post(
+                        f"{self.server_url}/api/node/job/{job_id}/chunk?index={c_idx}",
+                        headers={**self.auth_headers(), "Content-Type": "application/octet-stream"},
+                        data=c_bytes,
+                        timeout=30
+                    )
+                    if pr.status_code != 200:
+                        raise RuntimeError(f"Failed pushing chunk {c_idx}: {pr.status_code}")
+
+                idx = len(chunks_list)
+                if idx == 1:
+                    _push_chunk((0, chunks_list[0]))
+                else:
+                    with ThreadPoolExecutor(max_workers=min(3, idx)) as pool:
+                        list(pool.map(_push_chunk, enumerate(chunks_list)))
                 self.session.post(
                     f"{self.server_url}/api/node/job/{job_id}/complete",
                     headers=self.auth_headers(),
                     json={"total_chunks": idx, "total_size": total_size},
                     timeout=15
                 )
-                print(f"[Node] Streamed {total_size} bytes ({idx} chunks) from pendrive.")
+                print(f"[Node] Streamed {total_size} bytes ({idx} chunks) from storage.")
                 return
 
         except Exception as e:
@@ -429,7 +508,7 @@ class PendriveRelayNode:
             while self.is_running:
                 try:
                     pr = self.session.get(
-                        f"{self.server_url}/api/node/poll",
+                        f"{self.server_url}/api/node/poll?wait=3",
                         headers=self.auth_headers(),
                         timeout=15
                     )
@@ -442,7 +521,8 @@ class PendriveRelayNode:
                         self.authenticate()
                 except Exception as e:
                     print(f"[Node] Poll warning: {e}")
-                time.sleep(1.2)
+                    time.sleep(0.5)
+                time.sleep(0.05)
         except KeyboardInterrupt:
             print("\n[Node] Shutting down pendrive agent...")
             self.is_running = False
